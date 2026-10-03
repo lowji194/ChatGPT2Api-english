@@ -1,0 +1,182 @@
+# chatgpt2api production handover
+
+Updated: 2026-10-03 10:49 +07
+
+## Current architecture
+
+`chatgpt2api` runs directly on the host. Docker is not used by this application.
+
+```text
+Internet -> aaPanel Nginx -> 127.0.0.1:3100 -> Python/FastAPI (systemd)
+FastAPI -> Privoxy 127.0.0.1:8118 -> WARP SOCKS5 127.0.0.1:40000 -> Internet
+FastAPI -> FlareSolverr 127.0.0.1:8191
+FastAPI -> local SQLite `/www/wwwroot/gpt.theloi.io.vn/data/accounts.db`
+```
+
+The backend remains Python/FastAPI. The frontend remains Next.js/TypeScript and is served from the built `web_dist` directory.
+
+## Paths and services
+
+- Source: `/www/wwwroot/gpt.theloi.io.vn`
+- Application service: `/etc/systemd/system/chatgpt2api.service`
+- Application environment: `/etc/chatgpt2api/chatgpt2api.env`
+- FlareSolverr service: `/etc/systemd/system/flaresolverr.service`
+- Application config: `/www/wwwroot/gpt.theloi.io.vn/config.json`
+- Persistent data: `/www/wwwroot/gpt.theloi.io.vn/data`
+- SQLite database: `/www/wwwroot/gpt.theloi.io.vn/data/accounts.db`
+- Nginx site: `/www/server/panel/vhost/nginx/gpt.theloi.io.vn.conf`
+- Main backup: `/root/backups/chatgpt2api-clean-docker-20261003-103054`
+- MySQL-to-SQLite backup: `/root/backups/chatgpt2api-mysql-to-sqlite-20261003-105740`
+- Earlier source rollback: `/root/backups/chatgpt2api-old-source-20261003-1026`
+
+System services:
+
+- `chatgpt2api.service`: Uvicorn on `127.0.0.1:3100`
+- `warp-svc.service`: WARP SOCKS5 on `127.0.0.1:40000`
+- `privoxy.service`: HTTP proxy on `127.0.0.1:8118`
+- `flaresolverr.service`: FlareSolverr on `127.0.0.1:8191`
+
+## Start, stop, restart, and logs
+
+```bash
+systemctl status chatgpt2api.service warp-svc.service privoxy.service flaresolverr.service
+systemctl restart chatgpt2api.service
+systemctl stop chatgpt2api.service
+systemctl start chatgpt2api.service
+journalctl -u chatgpt2api.service -n 200 --no-pager
+journalctl -u chatgpt2api.service -f
+```
+
+Restart the proxy chain only when needed:
+
+```bash
+systemctl restart warp-svc.service privoxy.service flaresolverr.service
+```
+
+## Edit and deploy source without Docker
+
+Python source is loaded from `/www/wwwroot/gpt.theloi.io.vn`. After changing backend code:
+
+```bash
+cd /www/wwwroot/gpt.theloi.io.vn
+.venv/bin/python -m compileall -q api services utils main.py
+systemctl restart chatgpt2api.service
+curl -fsS http://127.0.0.1:3100/health
+```
+
+For Python dependency changes, install into the existing virtual environment after reviewing the lock/project changes:
+
+```bash
+cd /www/wwwroot/gpt.theloi.io.vn
+.venv/bin/pip install -r requirements.txt   # only if a reviewed requirements file exists
+systemctl restart chatgpt2api.service
+```
+
+This repository currently uses `pyproject.toml` and `uv.lock`; do not invent or overwrite a requirements file. Use the project's selected dependency workflow and verify imports before restarting production.
+
+For frontend changes:
+
+```bash
+cd /www/wwwroot/gpt.theloi.io.vn/web
+npm install
+npm run build
+cd ..
+rsync -a --delete web/out/ web_dist/
+systemctl restart chatgpt2api.service
+```
+
+## SQLite verification and backup
+
+Production storage uses SQLite in WAL mode. The former MySQL database remains unchanged as a rollback source; port 3306 must not be exposed publicly.
+
+```bash
+/www/wwwroot/gpt.theloi.io.vn/.venv/bin/python - <<'PY'
+from sqlalchemy import create_engine, text
+engine = create_engine("sqlite:////www/wwwroot/gpt.theloi.io.vn/data/accounts.db")
+with engine.connect() as conn:
+    print(conn.execute(text("SELECT COUNT(*) FROM accounts")).scalar())
+    print(conn.execute(text("SELECT COUNT(*) FROM auth_keys")).scalar())
+    print(conn.execute(text("PRAGMA journal_mode")).scalar())
+    print(conn.execute(text("PRAGMA integrity_check")).scalar())
+engine.dispose()
+PY
+```
+
+Create a consistent SQLite backup through SQLite's backup API rather than copying only the main file while the service is running.
+
+## WARP and Privoxy verification
+
+```bash
+curl -fsS --socks5-hostname 127.0.0.1:40000 \
+  https://www.cloudflare.com/cdn-cgi/trace | awk -F= '$1=="warp"'
+
+curl -fsS -x http://127.0.0.1:8118 \
+  https://www.cloudflare.com/cdn-cgi/trace | awk -F= '$1=="warp"'
+
+curl -fsS http://127.0.0.1:8191/ >/dev/null
+```
+
+Both proxy commands must print `warp=on`.
+
+## HTTP verification
+
+```bash
+curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3100/
+curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3100/health
+curl -fsS -o /dev/null -w '%{http_code}\n' https://gpt.theloi.io.vn/health
+```
+
+## Updating from upstream safely
+
+```bash
+cd /www/wwwroot/gpt.theloi.io.vn
+git -c safe.directory=/www/wwwroot/gpt.theloi.io.vn status
+git -c safe.directory=/www/wwwroot/gpt.theloi.io.vn fetch origin
+git -c safe.directory=/www/wwwroot/gpt.theloi.io.vn log --oneline HEAD..origin/main
+git -c safe.directory=/www/wwwroot/gpt.theloi.io.vn diff HEAD..origin/main
+```
+
+Create a source/config backup and a consistent SQLite backup before merging. Preserve or commit local changes and review upstream differences. Never use `git reset --hard` or `git clean` on production. After merging, update the virtual environment if dependencies changed, rebuild `web_dist` if frontend files changed, restart the service, and repeat all live checks.
+
+As checked on 2026-10-03, production `HEAD` was 16 commits behind `origin/main`; upstream tag `v1.8.0` was available. The upstream changes were fetched but not merged because production has local storage, Docker-removal, and configuration changes that require a reviewed merge.
+
+## Docker removal status
+
+The `chatgpt2api` Docker containers, `chatgpt2api_default` network, and these application-specific image tags were removed:
+
+- `chatgpt2api:warp`
+- `caomingjun/warp:latest`
+- `lusky3/privoxy:latest`
+- `ghcr.io/flaresolverr/flaresolverr:latest`
+
+Docker Engine remains installed because unrelated `9router` and `earn-*` workloads use it. Upstream Dockerfile and Compose files remain in Git as source artifacts only; no `chatgpt2api` Docker object uses them.
+
+## Rollback
+
+The current native SQLite runtime is the production target. Configuration and source snapshots are in `/root/backups/chatgpt2api-clean-docker-20261003-103054`, including:
+
+- `source-full.tar.gz`
+- verified `mysql-chatgpt2api.complete.sql.gz`
+- Nginx configuration
+- systemd units and environment
+- Docker-era configuration and manifests
+
+The pre-migration MySQL environment and a fresh verified MySQL dump are in `/root/backups/chatgpt2api-mysql-to-sqlite-20261003-105740`. To roll back storage, stop `chatgpt2api.service`, restore `chatgpt2api.env.mysql` to `/etc/chatgpt2api/chatgpt2api.env`, and start the service. The MySQL database was not deleted or modified by the migration.
+
+An earlier full source tree is retained at `/root/backups/chatgpt2api-old-source-20261003-1026`.
+
+## Production verification completed
+
+After switching to native operation on 2026-10-03:
+
+- All four system services were enabled, active, and had zero restarts across checks 15 seconds apart.
+- Local `/` and `/health` returned HTTP 200.
+- Domain `/`, `/health`, and authenticated `/v1/models` returned HTTP 200.
+- SQLite contained 9 accounts and 1 auth key, used WAL mode, and passed `PRAGMA integrity_check`.
+- The unchanged MySQL rollback source also contained 9 accounts and 1 auth key.
+- A real completion returned HTTP 200 with a normal stop reason.
+- Streaming SSE returned HTTP 200 and ended with `data: [DONE]`.
+- SOCKS WARP and Privoxy egress both returned `warp=on`.
+- FlareSolverr returned HTTP 200.
+- Post-cutover application logs had no traceback, `OperationalError`, SQLite lock/open error, DNS error, or proxy error.
+- No `chatgpt2api` container, Docker network, or application-specific Docker image tag remained.
