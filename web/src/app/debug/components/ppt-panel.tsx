@@ -2,8 +2,8 @@
 
 import { EditableFilePanel } from "./editable-file-panel";
 
-const defaultPrompt = "需要制作一份《2026年Q2 电商运营工作汇报》PPT，用于公司管理层季度会议汇报，整体页数控制在 8 页以内，风格偏商务科技感。重点体现销售增长、用户增长、广告投放效果以及618活动成果，并通过折线图、柱状图、环形图、漏斗图呈现。";
+const defaultPrompt = "It is necessary to produce a \"2026 Q2 E-commerce Operations Work Report\" PPT, which will be used for the company's management quarterly meeting report. The overall number of pages should be controlled within 8 pages, and the style will be more business-tech. Focus on reflecting sales growth, user growth, advertising effects and 618 activity results, and present them through line charts, bar charts, donut charts, and funnel charts.";
 
 export function PptPanel() {
-  return <EditableFilePanel title="PPT生成" kind="ppt" endpoint="/v1/ppt/generations" defaultPrompt={defaultPrompt} />;
+  return <EditableFilePanel title="PPT generation" kind="ppt" endpoint="/v1/ppt/generations" defaultPrompt={defaultPrompt} />;
 }

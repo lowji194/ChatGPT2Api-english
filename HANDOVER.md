@@ -1,6 +1,6 @@
 # chatgpt2api production handover
 
-Updated: 2026-10-03 10:49 +07
+Updated: 2026-10-03 12:00 +07
 
 ## Current architecture
 
@@ -27,6 +27,7 @@ The backend remains Python/FastAPI. The frontend remains Next.js/TypeScript and 
 - Nginx site: `/www/server/panel/vhost/nginx/gpt.theloi.io.vn.conf`
 - Main backup: `/root/backups/chatgpt2api-clean-docker-20261003-103054`
 - MySQL-to-SQLite backup: `/root/backups/chatgpt2api-mysql-to-sqlite-20261003-105740`
+- Pre-v1.8/English backup: `/root/backups/chatgpt2api-pre-v1.8-english-20261003-113905`
 - Earlier source rollback: `/root/backups/chatgpt2api-old-source-20261003-1026`
 
 System services:
@@ -85,6 +86,8 @@ rsync -a --delete web/out/ web_dist/
 systemctl restart chatgpt2api.service
 ```
 
+The deployed frontend is English. User-facing strings are localized directly in `web/src`, while Chinese account-status values remain unchanged internally for API and database compatibility. `CHANGELOG.md` contains the localized release notes embedded at build time. The version checker fetches only the newest version number, so untranslated upstream notes do not replace the local English notes at runtime.
+
 ## SQLite verification and backup
 
 Production storage uses SQLite in WAL mode. The former MySQL database remains unchanged as a rollback source; port 3306 must not be exposed publicly.
@@ -138,7 +141,7 @@ git -c safe.directory=/www/wwwroot/gpt.theloi.io.vn diff HEAD..origin/main
 
 Create a source/config backup and a consistent SQLite backup before merging. Preserve or commit local changes and review upstream differences. Never use `git reset --hard` or `git clean` on production. After merging, update the virtual environment if dependencies changed, rebuild `web_dist` if frontend files changed, restart the service, and repeat all live checks.
 
-As checked on 2026-10-03, production `HEAD` was 16 commits behind `origin/main`; upstream tag `v1.8.0` was available. The upstream changes were fetched but not merged because production has local storage, Docker-removal, and configuration changes that require a reviewed merge.
+As checked on 2026-10-03, upstream `origin/main` and tag `v1.8.0` were merged. Local SQLite support and native deployment changes were preserved in separate local commits. Production is therefore ahead of `origin/main`; future updates must merge upstream rather than resetting the branch. Review conflicts in the SQLite storage adapter, localized frontend strings, and `CHANGELOG.md`, then rebuild the frontend and repeat all live checks.
 
 ## Docker removal status
 
@@ -180,3 +183,13 @@ After switching to native operation on 2026-10-03:
 - FlareSolverr returned HTTP 200.
 - Post-cutover application logs had no traceback, `OperationalError`, SQLite lock/open error, DNS error, or proxy error.
 - No `chatgpt2api` container, Docker network, or application-specific Docker image tag remained.
+
+After the v1.8.0 and English frontend deployment on 2026-10-03:
+
+- Next.js production build and `tsc --noEmit` passed.
+- The deployed assets contained the English navigation, login, account-management, and localized release-note text; known Chinese UI phrases were absent.
+- Local and domain `/` and `/health` returned HTTP 200.
+- Unauthenticated `/v1/models` returned HTTP 401 and authenticated `/v1/models` returned HTTP 200 with 10 models.
+- A real completion returned HTTP 200, and SSE returned HTTP 200 with `text/event-stream` and terminated with `data: [DONE]`.
+- SQLite still contained 9 accounts and 1 auth key, used WAL mode, and passed its integrity check.
+- SOCKS WARP and Privoxy egress both returned `warp=on`.

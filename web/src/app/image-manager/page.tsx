@@ -124,7 +124,7 @@ function ImageManagerContent() {
       setSelectedPaths((current) => current.filter((path) => data.items.some((item) => imageKey(item) === path)));
       setPage(1);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "加载图片失败");
+      toast.error(error instanceof Error ? error.message : "Failed to load image");
     } finally {
       setIsLoading(false);
     }
@@ -148,9 +148,9 @@ function ImageManagerContent() {
       await deleteManagedImages({ paths: [deleteTarget.rel] });
       setItems((prev) => prev.filter((item) => item.rel !== deleteTarget.rel));
       setSelectedPaths((prev) => prev.filter((p) => p !== imageKey(deleteTarget)));
-      toast.success("图片已删除");
+      toast.success("Picture deleted");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "删除失败");
+      toast.error(error instanceof Error ? error.message : "Delete failed");
     } finally {
       setIsDeleting(false);
       closeDialog();
@@ -164,7 +164,7 @@ function ImageManagerContent() {
       const tagsData = await fetchImageTags();
       setAllTags(tagsData.tags);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "设置标签失败");
+      toast.error(error instanceof Error ? error.message : "Failed to set label");
     }
   };
 
@@ -173,7 +173,7 @@ function ImageManagerContent() {
     if (!tag) return;
     const current = item.tags ?? [];
     if (current.includes(tag)) {
-      toast.error("标签已存在");
+      toast.error("Tag already exists");
       return;
     }
     void handleSetTags(item, [...current, tag]);
@@ -202,9 +202,9 @@ function ImageManagerContent() {
         ...item,
         tags: (item.tags ?? []).filter((t) => t !== tag),
       })));
-      toast.success(`标签"${tag}"已删除，影响 ${result.removed_from} 张图片`);
+      toast.success(`Tag " ${tag} " has been deleted, affecting ${result.removed_from} pictures`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "删除标签失败");
+      toast.error(error instanceof Error ? error.message : "Failed to delete tag");
     }
   };
 
@@ -239,12 +239,12 @@ function ImageManagerContent() {
     setIsDeleting(true);
     try {
       const data = await deleteManagedImages(deleteMode === "filtered" ? { start_date: startDate, end_date: endDate, all_matching: true } : { paths: selectedPaths });
-      toast.success(`已删除 ${data.removed} 张图片`);
+      toast.success(`${data.removed} images deleted`);
       setDeleteMode(null);
       setSelectedPaths([]);
       await loadImages();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "删除图片失败");
+      toast.error(error instanceof Error ? error.message : "Failed to delete picture");
     } finally {
       setIsDeleting(false);
     }
@@ -256,9 +256,9 @@ function ImageManagerContent() {
     setIsDownloading(true);
     try {
       await downloadImages(paths);
-      toast.success(`已下载 ${paths.length} 张图片`);
+      toast.success(`Downloaded ${paths.length} pictures`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "下载失败");
+      toast.error(error instanceof Error ? error.message : "Download failed");
     } finally {
       setIsDownloading(false);
     }
@@ -277,20 +277,20 @@ function ImageManagerContent() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
           <div className="text-xs font-semibold tracking-[0.18em] text-stone-500 uppercase">Images</div>
-          <h1 className="text-2xl font-semibold tracking-tight">图片管理</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Image management</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <DateRangeFilter startDate={startDate} endDate={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
           <Button variant="outline" onClick={clearFilters} className="h-10 rounded-xl border-stone-200 bg-white px-4 text-stone-700">
-            清除筛选条件
+            {"Clear filters"}
           </Button>
           <Button onClick={() => void loadImages()} disabled={isLoading} className="h-10 rounded-xl bg-stone-950 px-4 text-white hover:bg-stone-800">
             {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : <Search className="size-4" />}
-            查询
+            {"Query"}
           </Button>
           <Button variant="outline" onClick={() => setDeleteMode("filtered")} disabled={isDeleting || items.length === 0 || (!startDate && !endDate)} className="h-10 rounded-xl border-rose-200 bg-white px-4 text-rose-600 hover:bg-rose-50">
             <Trash2 className="size-4" />
-            删除匹配日期
+            {"Delete matching dates"}
           </Button>
         </div>
       </div>
@@ -299,7 +299,7 @@ function ImageManagerContent() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-stone-500">
             <Tag className="mr-1 inline size-3.5" />
-            标签筛选：
+            {"Tag filter:"}
           </span>
           {allTags.map((tag) => {
             const isPressing = pressingTag === tag;
@@ -336,7 +336,7 @@ function ImageManagerContent() {
             <button type="button" onClick={() => setSelectedTags([])}>
               <Badge variant="secondary" className="cursor-pointer rounded-md">
                 <X className="mr-0.5 size-3" />
-                清除
+                {"Clear"}
               </Badge>
             </button>
           ) : null}
@@ -348,57 +348,57 @@ function ImageManagerContent() {
         {storage ? (
           <>
             <div className="rounded-xl border border-stone-200 bg-white/80 p-3">
-              <div className="text-xs text-stone-500">磁盘总量</div>
+              <div className="text-xs text-stone-500">{"Total disk size"}</div>
               <div className="text-lg font-bold text-stone-800">{storage.disk_total_mb >= 1024 ? `${(storage.disk_total_mb / 1024).toFixed(1)} GB` : `${storage.disk_total_mb} MB`}</div>
             </div>
             <div className="rounded-xl border border-stone-200 bg-white/80 p-3">
-              <div className="text-xs text-stone-500">剩余空间</div>
+              <div className="text-xs text-stone-500">{"remaining space"}</div>
               <div className={`text-lg font-bold ${storage.disk_free_mb < 200 ? "text-red-500" : storage.disk_free_mb < 500 ? "text-yellow-500" : "text-green-600"}`}>{storage.disk_free_mb >= 1024 ? `${(storage.disk_free_mb / 1024).toFixed(1)} GB` : `${storage.disk_free_mb} MB`}</div>
             </div>
             <div className="rounded-xl border border-stone-200 bg-white/80 p-3">
-              <div className="text-xs text-stone-500">图片数量</div>
+              <div className="text-xs text-stone-500">{"Number of pictures"}</div>
               <div className="text-lg font-bold text-stone-800">{storage.image_count}</div>
             </div>
             <div className="rounded-xl border border-stone-200 bg-white/80 p-3">
-              <div className="text-xs text-stone-500">图片占用</div>
+              <div className="text-xs text-stone-500">{"Picture occupation"}</div>
               <div className="text-lg font-bold text-stone-800">{storage.image_size_mb >= 1024 ? `${(storage.image_size_mb / 1024).toFixed(1)} GB` : `${storage.image_size_mb} MB`}</div>
             </div>
             <div className="rounded-xl border border-stone-200 bg-white/80 p-3 col-span-2 flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-stone-500 w-full">快捷操作</span>
+              <span className="text-xs text-stone-500 w-full">{"Quick operation"}</span>
               <Button size="sm" variant="outline" className="h-7 text-xs" disabled={storageLoading} onClick={() => { void loadStorage(); }}>
-                <RefreshCw className={`size-3 mr-1 ${storageLoading ? "animate-spin" : ""}`} />刷新
+                <RefreshCw className={`size-3 mr-1 ${storageLoading ? "animate-spin" : ""}`} />{"refresh"}
               </Button>
               <Button size="sm" variant="outline" className="h-7 text-xs"
                 onClick={async () => {
-                  try { const r = await compressAllImages(); setCompressResult(`已压缩${r.saved_mb}MB`); void loadStorage(); }
-                  catch { setCompressResult("压缩失败"); }
+                  try { const r = await compressAllImages(); setCompressResult(`Compressed ${r.saved_mb} MB`); void loadStorage(); }
+                  catch { setCompressResult("Compression failed"); }
                 }}>
-                🗜️ 压缩优化
+                {"🗜️ Compression optimization"}
               </Button>
               <Button size="sm" variant="outline" className="h-7 text-xs border-rose-200 text-rose-600"
                 onClick={() => setDeleteMode("byDate")}>
-                🗑️ 按日期删除
+                {"🗑️ Delete by date"}
               </Button>
               <form onSubmit={async (e) => { e.preventDefault();
                 try {
                   const r = await deleteToTarget(targetFreeMb);
-                  toast.success(`已删除 ${r.removed} 张图片，释放 ${r.freed_mb ?? 0}MB`);
+                  toast.success(`${r.removed} pictures deleted, ${r.freed_mb ?? 0} MB freed`);
                   void loadStorage();
-                } catch { toast.error("清理失败"); }
+                } catch { toast.error("Cleanup failed"); }
               }} className="flex items-center gap-1">
                 <Button size="sm" variant="outline" className="h-7 text-xs border-amber-200 text-amber-700" type="submit">
-                  🧹 清理至
+                  {"🧹 Clean to"}
                 </Button>
                 <Input className="h-7 w-14 text-xs text-center px-1" type="number" min={50} value={targetFreeMb}
                   onChange={(e) => setTargetFreeMb(Number(e.target.value) || 500)} />
-                <span className="text-xs text-stone-400">MB 剩余</span>
+                <span className="text-xs text-stone-400">{"MB remaining"}</span>
               </form>
               {compressResult ? <span className="text-xs text-green-600 ml-1">{compressResult}</span> : null}
             </div>
           </>
         ) : (
           <div className="rounded-xl border border-stone-200 bg-white/80 p-3 col-span-full text-center text-sm text-stone-400">
-            {storageLoading ? "加载存储信息..." : "存储信息加载失败"}
+            {storageLoading ? "Load storage information..." : "Failed to load storage information"}
           </div>
         )}
       </div>
@@ -406,32 +406,32 @@ function ImageManagerContent() {
       {/* Delete by date dialog */}
       <Dialog open={deleteMode === "byDate"} onOpenChange={() => setDeleteMode(null)}>
         <DialogContent className="sm:max-w-md rounded-2xl">
-          <DialogHeader><DialogTitle>按日期删除图片</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{"Delete pictures by date"}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <label className="text-sm text-stone-600 shrink-0">删除</label>
+              <label className="text-sm text-stone-600 shrink-0">{"delete"}</label>
               <Input className="h-9 text-sm" type="date" value={deleteStartDate} onChange={(e) => setDeleteStartDate(e.target.value)} />
-              <span className="text-sm text-stone-400">之前的图片</span>
+              <span className="text-sm text-stone-400">{"before pictures"}</span>
             </div>
-            <p className="text-xs text-stone-500">此操作不可撤销，将永久删除所有匹配日期的图片及其缩略图。</p>
+            <p className="text-xs text-stone-500">{"This action is irreversible and will permanently delete all images and their thumbnails for matching dates."}</p>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteMode(null)}>取消</Button>
+            <Button variant="ghost" onClick={() => setDeleteMode(null)}>{"Cancel"}</Button>
             <Button variant="destructive" disabled={!deleteStartDate || isDeleting}
               onClick={async () => {
                 if (!deleteStartDate) return;
                 try {
                   setIsDeleting(true);
                   const r = await deleteManagedImages({ end_date: deleteStartDate, all_matching: true });
-                  toast.success(`已删除 ${r.removed} 张图片`);
+                  toast.success(`${r.removed} images deleted`);
                   setDeleteMode(null);
                   void loadStorage();
                   void loadImages();
-                } catch { toast.error("删除失败"); }
+                } catch { toast.error("Delete failed"); }
                 finally { setIsDeleting(false); }
               }}>
               {isDeleting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-              确认删除
+              {"Confirm deletion"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -442,33 +442,33 @@ function ImageManagerContent() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-4">
             <div className="flex flex-wrap items-center gap-3 text-sm text-stone-600">
               <ImageIcon className="size-4" />
-              共 {filteredItems.length} 张
-              {selectedTags.length > 0 ? <span className="text-stone-400">（筛选自 {items.length} 张）</span> : null}
+              {"common"} {filteredItems.length} {"open"}
+              {selectedTags.length > 0 ? <span className="text-stone-400">{"(filtered from"} {items.length} {"open)"}</span> : null}
               <label className="flex items-center gap-2">
                 <Checkbox className={IMAGE_MANAGER_CHECKBOX_CLASS} checked={currentPageSelected} onCheckedChange={(checked) => togglePaths(currentRows.map(imageKey), Boolean(checked))} />
-                本页全选
+                {"Select all on this page"}
               </label>
               <label className="flex items-center gap-2">
                 <Checkbox className={IMAGE_MANAGER_CHECKBOX_CLASS} checked={allSelected} onCheckedChange={(checked) => togglePaths(filteredItems.map(imageKey), Boolean(checked))} />
-                全选结果
+                {"Select all results"}
               </label>
-              {selectedPaths.length > 0 ? <span>已选 {selectedPaths.length} 张</span> : null}
+              {selectedPaths.length > 0 ? <span>{"Selected"} {selectedPaths.length} {"open"}</span> : null}
             </div>
             <div className="flex items-center gap-2">
               <Button variant="ghost" className="h-8 rounded-lg px-3 text-stone-500" onClick={() => void loadImages()} disabled={isLoading}>
                 <RefreshCw className={`size-4 ${isLoading ? "animate-spin" : ""}`} />
-                刷新
+                {"refresh"}
               </Button>
               <button type="button" className="text-sm text-stone-500 hover:text-stone-900 disabled:text-stone-300" onClick={() => setSelectedPaths([])} disabled={selectedPaths.length === 0 || isDeleting}>
-                取消选择
+                {"Deselect"}
               </button>
               <Button variant="outline" className="h-8 rounded-lg border-stone-200 bg-white px-3 text-stone-600 hover:bg-stone-50" onClick={() => void handleBatchDownload()} disabled={selectedPaths.length === 0 || isDownloading || isDeleting}>
                 {isDownloading ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />}
-                下载所选
+                {"Download selected"}
               </Button>
               <Button variant="outline" className="h-8 rounded-lg border-rose-200 bg-white px-3 text-rose-600 hover:bg-rose-50" onClick={() => setDeleteMode("selected")} disabled={selectedPaths.length === 0 || isDeleting}>
                 <Trash2 className="size-4" />
-                删除所选
+                {"Delete selected"}
               </Button>
             </div>
           </div>
@@ -503,7 +503,7 @@ function ImageManagerContent() {
                   <button
                     type="button"
                     className="absolute top-2 right-2 z-10 inline-flex size-7 items-center justify-center rounded-full bg-black/50 text-white opacity-100 transition hover:bg-red-600 sm:opacity-0 sm:group-hover:opacity-100"
-                    title="删除图片"
+                    title="Delete picture"
                     onClick={(e) => {
                       e.stopPropagation();
                       openDeleteDialog(item);
@@ -524,7 +524,7 @@ function ImageManagerContent() {
                         size="icon"
                         className="size-8 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700"
                         onClick={() => void handleSingleDownload(item)}
-                        title="下载图片"
+                        title="Download pictures"
                       >
                         <Download className="size-4" />
                       </Button>
@@ -534,7 +534,7 @@ function ImageManagerContent() {
                         className="size-8 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700"
                         onClick={() => {
                           void navigator.clipboard.writeText(item.url);
-                          toast.success("图片地址已复制");
+                          toast.success("Image address has been copied");
                         }}
                       >
                         <Copy className="size-4" />
@@ -564,19 +564,19 @@ function ImageManagerContent() {
                         <button
                           type="button"
                           className="inline-flex size-5 items-center justify-center rounded-full border border-dashed border-stone-300 text-stone-400 hover:border-stone-500 hover:text-stone-600"
-                          title="添加标签"
+                          title="Add tag"
                         >
                           <Plus className="size-3" />
                         </button>
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-56 p-2">
                         <div className="space-y-2">
-                          <div className="text-xs font-medium text-stone-500">添加标签</div>
+                          <div className="text-xs font-medium text-stone-500">{"Add tag"}</div>
                           <div className="flex gap-1">
                             <Input
                               value={tagInput}
                               onChange={(e) => setTagInput(e.target.value)}
-                              placeholder="输入标签名"
+                              placeholder="Enter tag name"
                               className="h-8 text-xs"
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") {
@@ -621,7 +621,7 @@ function ImageManagerContent() {
             )})}
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-stone-100 px-4 py-3 text-sm text-stone-500">
-            <span>第 {safePage} / {pageCount} 页，共 {filteredItems.length} 张</span>
+            <span>{"No."} {safePage} / {pageCount} {"Pages, total"} {filteredItems.length} {"open"}</span>
             <Button variant="outline" size="icon" className="size-9 rounded-lg border-stone-200 bg-white" disabled={safePage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
               <ChevronLeft className="size-4" />
             </Button>
@@ -629,17 +629,17 @@ function ImageManagerContent() {
               <ChevronRight className="size-4" />
             </Button>
           </div>
-          {!isLoading && filteredItems.length === 0 ? <div className="px-6 py-14 text-center text-sm text-stone-500">没有找到图片</div> : null}
+          {!isLoading && filteredItems.length === 0 ? <div className="px-6 py-14 text-center text-sm text-stone-500">{"No picture found"}</div> : null}
         </CardContent>
       </Card>
 
       <Dialog open={dialogVisible} onOpenChange={(open) => { if (!open) closeDialog(); }}>
         <DialogContent className="max-w-sm overflow-hidden rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="pr-8">确认删除</DialogTitle>
+            <DialogTitle className="pr-8">{"Confirm deletion"}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-stone-600">
-            确定要删除这张图片吗？此操作不可恢复。
+            {"Are you sure you want to delete this image? This operation is irreversible."}
           </p>
           {deleteTarget ? (
             <div className="flex items-center gap-3 overflow-hidden rounded-xl border border-stone-200 bg-stone-50 p-3">
@@ -658,11 +658,11 @@ function ImageManagerContent() {
           ) : null}
           <DialogFooter>
             <Button variant="outline" onClick={closeDialog} className="rounded-xl">
-              取消
+              {"Cancel"}
             </Button>
             <Button variant="destructive" onClick={() => void handleDelete()} disabled={isDeleting} className="rounded-xl">
               {isDeleting ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Trash2 className="mr-1 size-4" />}
-              删除
+              {"delete"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -678,18 +678,18 @@ function ImageManagerContent() {
       <Dialog open={deleteMode === "selected" || deleteMode === "filtered"} onOpenChange={(open) => (!open ? setDeleteMode(null) : null)}>
         <DialogContent showCloseButton={false} className="rounded-2xl p-6">
           <DialogHeader className="gap-2">
-            <DialogTitle>{deleteMode === "filtered" ? "删除匹配日期的图片" : "删除所选图片"}</DialogTitle>
+            <DialogTitle>{deleteMode === "filtered" ? "Delete images matching date" : "Delete selected pictures"}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-stone-600">
-            确认删除 {selectedCount} 张图片吗？删除后无法恢复。
+            {"Confirm deletion"} {selectedCount} {"A picture? It cannot be restored after deletion."}
           </p>
           <DialogFooter>
             <Button variant="outline" className="rounded-xl" onClick={() => setDeleteMode(null)} disabled={isDeleting}>
-              取消
+              {"Cancel"}
             </Button>
             <Button className="rounded-xl bg-rose-600 text-white hover:bg-rose-700" onClick={() => void confirmDelete()} disabled={isDeleting || selectedCount === 0}>
               {isDeleting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-              确认删除
+              {"Confirm deletion"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -697,14 +697,14 @@ function ImageManagerContent() {
       <Dialog open={Boolean(tagDeleteTarget)} onOpenChange={(open) => { if (!open) setTagDeleteTarget(null); }}>
         <DialogContent className="max-w-sm rounded-2xl">
           <DialogHeader>
-            <DialogTitle>删除标签</DialogTitle>
+            <DialogTitle>{"Delete tag"}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-stone-600">
-            确定要删除标签 <span className="font-semibold">"{tagDeleteTarget}"</span> 吗？将从所有图片中移除该标签。
+            {"Are you sure you want to delete the label?"} <span className="font-semibold">"{tagDeleteTarget}"</span> {"? The tag will be removed from all images."}
           </p>
           <DialogFooter>
             <Button variant="outline" className="rounded-xl" onClick={() => setTagDeleteTarget(null)}>
-              取消
+              {"Cancel"}
             </Button>
             <Button
               variant="destructive"
@@ -714,7 +714,7 @@ function ImageManagerContent() {
                 setTagDeleteTarget(null);
               }}
             >
-              确认删除
+              {"Confirm deletion"}
             </Button>
           </DialogFooter>
         </DialogContent>

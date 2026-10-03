@@ -23,16 +23,16 @@ export function SkillPanel() {
   const apiBaseUrl = configuredBaseUrl || webConfig.apiUrl.replace(/\/$/, "") || browserBaseUrl;
   const skillZh = useMemo(() => `---
 name: chatgpt2api-search
-description: 当用户需要联网搜索、查询最新信息、核实事实或需要来源链接时，调用本地 chatgpt2api 搜索接口。
+description: When users need to search the Internet, query the latest information, verify facts, or need source links, the local chatgpt2api search interface is called.
 ---
 
-# ChatGPT2API 搜索
+# ChatGPT2API Search
 
-当用户要求联网搜索、查询最新信息、核实资料、查新闻、查价格、查文档更新或需要来源链接时，使用这个 skill。
+This skill is used when users require Internet search, check the latest information, verify information, check news, check prices, check document updates, or need source links.
 
-## 接口
+## Interface
 
-POST ${apiBaseUrl}/v1/search
+POST ${apiBaseUrl} /v1/search
 
 Headers:
 
@@ -42,14 +42,14 @@ Content-Type: application/json
 Body:
 
 {
-  "prompt": "<用户要搜索的问题>"
+  "prompt": "<Question the user wants to search for>"
 }
 
-## 返回处理
+## Return to processing
 
-- 使用接口返回的 \`answer\` 作为主要回答。
-- 如果有 \`sources\`，在回答里附上来源链接。
-- 如果接口报错，简要说明错误并询问是否重试。`, [apiBaseUrl, authKey]);
+- Use the \`answer\` returned by the interface as the main answer.
+- If there are \`sources\`, include the source link in the answer.
+- If the interface reports an error, briefly describe the error and ask whether to try again.`, [apiBaseUrl, authKey]);
 
   const skillEn = useMemo(() => `---
 name: chatgpt2api-search
@@ -88,20 +88,20 @@ JSON body:
 - If the endpoint returns an error, summarize the error and ask the user whether to retry.
 - Keep the final answer concise unless the user asks for detail.`, [apiBaseUrl, authKey]);
 
-  const zhPrompt = useMemo(() => `请帮我在本机安装一个用于联网搜索的 skill。
+  const zhPrompt = useMemo(() => `Please help me install a skill for Internet search on this machine.
 
-要求：
-1. 请按你当前环境的 skill 安装规范，把它安装成本地 skill。
-2. skill 名称为：chatgpt2api-search
-3. 文件名为：SKILL.md
-4. 如果你无法确定本地 skills 目录在哪里，先告诉我需要放到哪个目录，不要猜路径。
-5. 只创建或更新这个 skill 文件，不要修改其他无关文件。
-6. SKILL.md 请写入下面的完整内容。
+Requirements:
+1. Please install it as a local skill according to the skill installation specifications of your current environment.
+2. The skill name is: chatgpt2api-search
+3. File name: SKILL.md
+4. If you can't determine where the local skills directory is, tell me which directory it needs to be placed in first, and don't guess the path.
+5. Only create or update this skill file, do not modify other irrelevant files.
+6. SKILL.md Please write the complete content below.
 
-SKILL.md 内容：
+SKILL.md content:
 
 \`\`\`markdown
-${skillZh}
+ ${skillZh}
 \`\`\``, [skillZh]);
 
   const enPrompt = useMemo(() => `Please install a local web-search skill on this machine.
@@ -122,7 +122,7 @@ ${skillEn}
 
   const copyText = async (text: string) => {
     await navigator.clipboard.writeText(text);
-    toast.success("已复制");
+    toast.success("Copied");
   };
 
   const downloadSkill = (text: string) => {
@@ -135,7 +135,7 @@ ${skillEn}
   };
 
   const versions = [
-    { title: "中文安装指令", desc: "复制后直接发给 Codex 或 Claude，让它安装到本地。", prompt: zhPrompt, skill: skillZh },
+    { title: "Chinese installation instructions", desc: "After copying, send it directly to Codex or Claude and let it be installed locally.", prompt: zhPrompt, skill: skillZh },
     { title: "English install prompt", desc: "Copy and send this to Codex or Claude to install locally.", prompt: enPrompt, skill: skillEn },
   ];
 
@@ -151,11 +151,11 @@ ${skillEn}
             <div className="flex gap-2">
               <Button size="sm" variant="outline" className="cursor-pointer" onClick={() => downloadSkill(item.skill)}>
                 <Download />
-                下载
+                {"download"}
               </Button>
               <Button size="sm" className="cursor-pointer" onClick={() => void copyText(item.prompt)}>
                 <Copy />
-                复制
+                {"copy"}
               </Button>
             </div>
           </div>

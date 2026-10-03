@@ -4,13 +4,10 @@ import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import webConfig from "@/constants/common-env";
-import { parseChangelog, type ReleaseInfo } from "@/lib/release";
+import type { ReleaseInfo } from "@/lib/release";
 
 const latestVersionUrl =
   "https://raw.githubusercontent.com/basketikun/chatgpt2api/main/VERSION";
-const latestChangelogUrl =
-  "https://raw.githubusercontent.com/basketikun/chatgpt2api/main/CHANGELOG.md";
-
 function readLocalReleases(): ReleaseInfo[] {
   return JSON.parse(process.env.NEXT_PUBLIC_APP_RELEASES || "[]");
 }
@@ -44,22 +41,16 @@ export function useVersionCheck() {
     async (showMessage = false) => {
       setChecking(true);
       try {
-        const [versionResponse, changelogResponse] = await Promise.all([
-          fetch(latestVersionUrl),
-          fetch(latestChangelogUrl),
-        ]);
-        if (!versionResponse.ok || !changelogResponse.ok) throw new Error();
-        const [version, changelog] = await Promise.all([
-          versionResponse.text(),
-          changelogResponse.text(),
-        ]);
+        const versionResponse = await fetch(latestVersionUrl);
+        if (!versionResponse.ok) throw new Error();
+        const version = await versionResponse.text();
         setLatestVersion(version.trim() || currentVersion);
-        if (changelog.trim()) setReleases(parseChangelog(changelog));
-        if (showMessage) toast.success("已获取最新版本信息");
+        setReleases(localReleases);
+        if (showMessage) toast.success("Got the latest version information");
       } catch {
         setLatestVersion(currentVersion);
         setReleases(localReleases);
-        if (showMessage) toast.error("获取最新版本信息失败");
+        if (showMessage) toast.error("Failed to obtain latest version information");
       } finally {
         setChecking(false);
       }
