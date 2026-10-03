@@ -39,7 +39,7 @@ export function VersionReleaseDialog({ className }: { className?: string }) {
       <button
         type="button"
         className={cn(
-          "relative px-1 py-1 text-[11px] font-medium text-stone-500 transition hover:text-stone-900 dark:text-stone-300 dark:hover:text-white",
+          "relative inline-flex h-9 cursor-pointer items-center rounded-lg px-2 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white",
           className,
         )}
         onClick={openReleaseModal}
@@ -53,12 +53,12 @@ export function VersionReleaseDialog({ className }: { className?: string }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[min(94vw,680px)] rounded-2xl">
           <DialogHeader>
-            <DialogTitle>{"Version update"}</DialogTitle>
+            <DialogTitle>Release notes</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             <VersionCard label="Current version" value={webConfig.appVersion} />
             <VersionCard
-              label="latest version"
+              label="Latest version"
               value={latestVersion}
               action={
                 <button
@@ -79,8 +79,8 @@ export function VersionReleaseDialog({ className }: { className?: string }) {
                     {release.version === "Unreleased" ? "Unpublished" : release.version}
                   </span>
                   <span className="text-xs text-stone-500 dark:text-stone-400">{release.date}</span>
-                  {release.version === latestVersion ? <Badge variant="success">{"up to date"}</Badge> : null}
-                  {release.version === webConfig.appVersion ? <Badge variant="outline">{"current"}</Badge> : null}
+                  {release.version === latestVersion ? <Badge variant="success">Latest</Badge> : null}
+                  {release.version === webConfig.appVersion ? <Badge variant="outline">Current</Badge> : null}
                 </div>
                 <div className="mt-2 space-y-1.5">
                   {release.items.map((item, index) => (
@@ -97,7 +97,7 @@ export function VersionReleaseDialog({ className }: { className?: string }) {
           </div>
           <Button variant="outline" size="sm" asChild>
             <a href="https://github.com/basketikun/chatgpt2api" target="_blank" rel="noreferrer">
-              {"Go to GitHub to update"}
+              View project on GitHub
             </a>
           </Button>
         </DialogContent>

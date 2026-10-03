@@ -136,16 +136,17 @@ function LogsContent() {
   return (
     <section className="space-y-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1">
-          <div className="text-xs font-semibold tracking-[0.18em] text-stone-500 uppercase">Logs</div>
-          <h1 className="text-2xl font-semibold tracking-tight">Logs</h1>
+        <div className="space-y-1.5">
+          <div className="text-xs font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-300">Observability</div>
+          <h1 className="text-2xl font-bold tracking-[-0.025em] text-slate-950 sm:text-3xl dark:text-white">Activity logs</h1>
+          <p className="max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">Inspect API calls, account events, latency, and response status.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Select value={type} onValueChange={setType}>
             <SelectTrigger className="h-10 w-[150px] rounded-xl border-stone-200 bg-white"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value={LogType.Call}>{"call log"}</SelectItem>
-              <SelectItem value={LogType.Account}>{"Account management log"}</SelectItem>
+              <SelectItem value={LogType.Call}>API calls</SelectItem>
+              <SelectItem value={LogType.Account}>Account events</SelectItem>
             </SelectContent>
           </Select>
           <DateRangeFilter startDate={startDate} endDate={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
@@ -154,7 +155,7 @@ function LogsContent() {
           </Button>
           <Button onClick={() => void loadLogs()} disabled={isLoading} className="h-10 rounded-xl bg-stone-950 px-4 text-white hover:bg-stone-800">
             {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : <Search className="size-4" />}
-            {"Query"}
+            Search
           </Button>
         </div>
       </div>

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Menu } from "lucide-react";
+import { useEffect, useState, type ComponentType } from "react";
+import { Bot, Bug, ExternalLink, Images, LogOut, Menu, ScrollText, Settings2, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { HeaderActions } from "@/components/header-actions";
@@ -15,16 +15,23 @@ import { getValidatedAuthSession } from "@/lib/auth-session";
 import { cn } from "@/lib/utils";
 import { clearStoredAuthSession, type StoredAuthSession } from "@/store/auth";
 
-const adminNavItems = [
-  { href: "/image", label: "Image generation" },
-  { href: "/accounts", label: "Accounts" },
-  { href: "/image-manager", label: "Images" },
-  { href: "/logs", label: "Logs" },
-  { href: "/debug", label: "Debug" },
-  { href: "/settings", label: "Settings" },
+type NavItem = {
+  href: string;
+  label: string;
+  description: string;
+  icon: ComponentType<{ className?: string }>;
+};
+
+const adminNavItems: NavItem[] = [
+  { href: "/image", label: "Generate", description: "Create with AI", icon: Sparkles },
+  { href: "/accounts", label: "Accounts", description: "Pool & quotas", icon: UsersRound },
+  { href: "/image-manager", label: "Library", description: "Generated assets", icon: Images },
+  { href: "/logs", label: "Activity", description: "Requests & events", icon: ScrollText },
+  { href: "/debug", label: "Playground", description: "Developer tools", icon: Bug },
+  { href: "/settings", label: "Settings", description: "API & system", icon: Settings2 },
 ];
 
-const userNavItems = [{ href: "/image", label: "Image generation" }];
+const userNavItems = [adminNavItems[0]];
 
 function buildThirdPartyHref(appUrl: string, baseUrl: string, apiKey: string) {
   const url = appUrl.trim();
@@ -38,6 +45,73 @@ function buildThirdPartyHref(appUrl: string, baseUrl: string, apiKey: string) {
   }
 }
 
+function Brand() {
+  return (
+    <Link href="/image" className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none">
+      <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 text-white shadow-[0_10px_28px_-12px_rgba(99,102,241,0.9)]">
+        <Bot className="size-5" aria-hidden="true" />
+        <span className="absolute inset-x-2 top-0 h-px bg-white/70" />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-bold tracking-tight text-slate-950 dark:text-white">GPT Console</span>
+        <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">AI gateway workspace</span>
+      </span>
+    </Link>
+  );
+}
+
+function Navigation({ items, pathname, canvasEnabled, onCanvasOpen, mobile = false }: {
+  items: NavItem[];
+  pathname: string;
+  canvasEnabled: boolean;
+  onCanvasOpen: () => void;
+  mobile?: boolean;
+}) {
+  return (
+    <nav aria-label="Primary navigation" className="space-y-1.5">
+      {items.map((item) => {
+        const active = pathname === item.href || (item.href !== "/image" && pathname.startsWith(`${item.href}/`));
+        const Icon = item.icon;
+        const link = (
+          <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(
+            "group flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/70",
+            active
+              ? "bg-indigo-50 text-indigo-700 shadow-[inset_0_0_0_1px_rgba(99,102,241,0.10)] dark:bg-indigo-500/12 dark:text-indigo-300"
+              : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white",
+          )}>
+            <span className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+              active
+                ? "bg-white text-indigo-600 shadow-sm dark:bg-indigo-400/15 dark:text-indigo-300"
+                : "bg-slate-100/80 text-slate-500 group-hover:bg-white group-hover:text-slate-800 dark:bg-white/[0.05] dark:text-slate-500 dark:group-hover:text-slate-200",
+            )}>
+              <Icon className="size-[18px]" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{item.label}</span>
+              <span className="block truncate text-[11px] font-normal text-slate-400 dark:text-slate-500">{item.description}</span>
+            </span>
+            {active ? <span className="size-1.5 rounded-full bg-indigo-500" aria-hidden="true" /> : null}
+          </Link>
+        );
+        return mobile ? <SheetClose asChild key={item.href}>{link}</SheetClose> : <div key={item.href}>{link}</div>;
+      })}
+
+      {canvasEnabled ? (
+        <button type="button" onClick={onCanvasOpen} className="group flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm text-slate-600 transition-colors hover:bg-slate-100/80 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/70 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100/80 text-slate-500 group-hover:bg-white dark:bg-white/[0.05] dark:text-slate-500">
+            <ExternalLink className="size-[18px]" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">Infinite canvas</span>
+            <span className="block truncate text-[11px] text-slate-400 dark:text-slate-500">Open connected app</span>
+          </span>
+        </button>
+      ) : null}
+    </nav>
+  );
+}
+
 export function TopNav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -47,27 +121,16 @@ export function TopNav() {
 
   useEffect(() => {
     let active = true;
-
     const load = async () => {
       if (pathname === "/login") {
-        if (!active) {
-          return;
-        }
-        setSession(null);
+        if (active) setSession(null);
         return;
       }
-
       const storedSession = await getValidatedAuthSession();
-      if (!active) {
-        return;
-      }
-      setSession(storedSession);
+      if (active) setSession(storedSession);
     };
-
     void load();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [pathname]);
 
   useEffect(() => {
@@ -79,17 +142,12 @@ export function TopNav() {
     const load = async () => {
       try {
         const data = await fetchThirdPartyApps();
-        if (active) {
-          setThirdPartyApps(data.third_party_apps);
-        }
+        if (active) setThirdPartyApps(data.third_party_apps);
       } catch {
-        if (active) {
-          setThirdPartyApps(null);
-        }
+        if (active) setThirdPartyApps(null);
       }
     };
     const reload = () => void load();
-
     void load();
     window.addEventListener("third-party-apps-updated", reload);
     return () => {
@@ -98,163 +156,97 @@ export function TopNav() {
     };
   }, [session]);
 
-  const handleLogout = async () => {
-    await clearStoredAuthSession();
-    router.replace("/login");
-  };
+  if (pathname === "/login" || session === null) return null;
 
-  if (pathname === "/login" || session === undefined || !session) {
-    return null;
+  if (session === undefined) {
+    return (
+      <>
+        <div className="h-16 shrink-0 border-b border-slate-200/70 bg-white/70 backdrop-blur lg:hidden dark:border-white/10 dark:bg-slate-950/70" />
+        <aside className="hidden w-[272px] shrink-0 border-r border-slate-200/70 bg-white/70 lg:block dark:border-white/10 dark:bg-slate-950/60" />
+      </>
+    );
   }
 
   const navItems = session.role === "admin" ? adminNavItems : userNavItems;
-  const roleLabel = session.role === "admin" ? "Administrator" : "User";
+  const roleLabel = session.role === "admin" ? "Administrator" : "Member";
   const displayName = session.name.trim() || roleLabel;
   const baseUrl = webConfig.apiUrl.replace(/\/$/, "") || window.location.origin;
   const canvas = thirdPartyApps?.infinite_canvas;
   const canvasHref = canvas?.enabled && canvas.url.trim() ? buildThirdPartyHref(canvas.url, baseUrl, session.key) : "";
   const canvasDisplayHref = canvasHref ? decodeURIComponent(canvasHref) : "";
 
-  const handleCanvasOpen = () => {
-    if (!canvasHref) {
-      return;
-    }
-    setIsCanvasDialogOpen(true);
+  const handleLogout = async () => {
+    await clearStoredAuthSession();
+    router.replace("/login");
   };
-
+  const handleCanvasOpen = () => { if (canvasHref) setIsCanvasDialogOpen(true); };
   const confirmCanvasOpen = () => {
-    if (canvasHref) {
-      window.open(canvasHref, "_blank", "noopener,noreferrer");
-    }
+    if (canvasHref) window.open(canvasHref, "_blank", "noopener,noreferrer");
     setIsCanvasDialogOpen(false);
   };
 
   return (
     <>
-      <header className="border-b border-stone-100/50 dark:border-white/10">
-        <div className="flex min-h-12 flex-col gap-1 px-3 py-2 sm:h-12 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6 sm:py-0">
-          <div className="flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
-            <Sheet>
-              <SheetTrigger className="inline-flex size-8 items-center justify-center text-stone-700 transition hover:text-stone-950 sm:hidden dark:text-stone-200 dark:hover:text-white">
-                <Menu className="size-4" />
-                <span className="sr-only">{"Open navigation"}</span>
-              </SheetTrigger>
-              <SheetContent side="left">
-                <SheetHeader>
-                  <SheetTitle>chatgpt2api</SheetTitle>
-                  <span className="text-xs text-stone-500 dark:text-stone-400">{roleLabel} · {displayName}</span>
-                </SheetHeader>
-                <nav className="mt-8 flex flex-col gap-1">
-                  {canvasHref ? (
-                    <SheetClose asChild>
-                      <button
-                        type="button"
-                        className="flex items-center rounded-xl px-3 py-2.5 text-left text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-950 dark:text-stone-300 dark:hover:bg-white/10 dark:hover:text-white"
-                        onClick={handleCanvasOpen}
-                      >
-                        Infinite canvas
-                      </button>
-                    </SheetClose>
-                  ) : null}
-                  {navItems.map((item) => {
-                    const active = pathname === item.href;
-                    const className = cn(
-                      "flex items-center rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                      active ? "bg-stone-950 text-white dark:bg-white dark:text-stone-950" : "text-stone-600 hover:bg-stone-100 hover:text-stone-950 dark:text-stone-300 dark:hover:bg-white/10 dark:hover:text-white",
-                    );
-                    return (
-                      <SheetClose asChild key={item.href}>
-                        <Link href={item.href} className={className}>{item.label}</Link>
-                      </SheetClose>
-                    );
-                  })}
-                </nav>
-                <SheetFooter>
-                  <button
-                    type="button"
-                    className="rounded-xl border border-stone-200 px-3 py-2.5 text-left text-sm font-medium text-stone-500 transition hover:text-stone-950 dark:border-white/10 dark:text-stone-300 dark:hover:text-white"
-                    onClick={() => void handleLogout()}
-                  >
-                    Sign out
-                  </button>
-                </SheetFooter>
-              </SheetContent>
-            </Sheet>
-            <Link
-              href="/image"
-              className="shrink-0 py-1 text-[15px] font-bold tracking-tight text-stone-950 transition hover:text-stone-700 dark:text-stone-50 dark:hover:text-white"
-            >
-              chatgpt2api
-            </Link>
-            <HeaderActions className="ml-auto sm:hidden" showGithubText={false} />
-          </div>
-          <nav className="hide-scrollbar -mx-1 hidden min-w-0 flex-1 gap-1 overflow-x-auto px-1 sm:mx-0 sm:flex sm:justify-center sm:gap-8 sm:overflow-visible sm:px-0">
-            {canvasHref ? (
-              <button
-                type="button"
-                onClick={handleCanvasOpen}
-                className="relative shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-medium text-stone-500 transition hover:text-stone-900 sm:rounded-none sm:px-0 sm:text-[15px] dark:text-stone-400 dark:hover:text-stone-100"
-              >
-                Infinite canvas
-              </button>
-            ) : null}
-            {navItems.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "relative shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-medium transition sm:rounded-none sm:px-0 sm:text-[15px]",
-                    active
-                      ? "bg-stone-950 text-white sm:bg-transparent sm:font-semibold sm:text-stone-950 dark:bg-white dark:text-stone-950 dark:sm:bg-transparent dark:sm:text-white"
-                      : "text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100",
-                  )}
-                >
-                  {item.label}
-                  {active ? <span className="absolute inset-x-0 -bottom-[1px] hidden h-0.5 bg-stone-950 dark:bg-white sm:block" /> : null}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="hidden items-center justify-end gap-2 sm:flex sm:gap-3">
-            <HeaderActions />
-            <span className="hidden rounded-md bg-stone-100 px-2 py-1 text-[10px] font-medium text-stone-500 dark:bg-white/8 dark:text-stone-300 sm:inline-block sm:text-[11px]">
-              {roleLabel} · {displayName}
-            </span>
-            <button
-              type="button"
-              className="py-1 text-xs text-stone-400 transition hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200 sm:text-sm"
-              onClick={() => void handleLogout()}
-            >
-              {"quit"}
-            </button>
-          </div>
+      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-xl sm:px-6 lg:hidden dark:border-white/10 dark:bg-slate-950/80">
+        <Brand />
+        <div className="flex items-center gap-1.5">
+          <HeaderActions showGithubText={false} />
+          <Sheet>
+            <SheetTrigger className="inline-flex size-11 cursor-pointer items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/70 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white">
+              <Menu className="size-5" aria-hidden="true" /><span className="sr-only">Open navigation</span>
+            </SheetTrigger>
+            <SheetContent side="left" className="flex w-[min(88vw,340px)] flex-col border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-950">
+              <SheetHeader className="px-1 pt-1 text-left"><SheetTitle><Brand /></SheetTitle></SheetHeader>
+              <div className="mt-6 flex-1 overflow-y-auto">
+                <Navigation items={navItems} pathname={pathname} canvasEnabled={Boolean(canvasHref)} onCanvasOpen={handleCanvasOpen} mobile />
+              </div>
+              <SheetFooter className="border-t border-slate-200 pt-4 dark:border-white/10">
+                <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3 dark:bg-white/[0.04]">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"><ShieldCheck className="size-[18px]" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{displayName}</span><span className="block text-xs text-slate-500">{roleLabel}</span></span>
+                  <button type="button" onClick={() => void handleLogout()} className="flex size-10 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-rose-600 dark:hover:bg-white/10" aria-label="Sign out"><LogOut className="size-4" /></button>
+                </div>
+              </SheetFooter>
+            </SheetContent>
+          </Sheet>
         </div>
       </header>
+
+      <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-slate-200/70 bg-white/72 px-4 py-5 backdrop-blur-xl lg:flex dark:border-white/10 dark:bg-slate-950/62">
+        <div className="px-2"><Brand /></div>
+        <div className="mt-8 flex-1 overflow-y-auto">
+          <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.18em] text-slate-400 uppercase dark:text-slate-500">Workspace</p>
+          <Navigation items={navItems} pathname={pathname} canvasEnabled={Boolean(canvasHref)} onCanvasOpen={handleCanvasOpen} />
+        </div>
+        <div className="space-y-3 border-t border-slate-200/80 pt-4 dark:border-white/10">
+          <div className="flex items-center justify-between px-2">
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-emerald-500" /></span>
+              System operational
+            </span>
+            <HeaderActions showGithubText={false} />
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200/70 bg-white/80 px-3 py-3 shadow-sm dark:border-white/10 dark:bg-white/[0.04]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"><ShieldCheck className="size-[18px]" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{displayName}</span><span className="block text-[11px] text-slate-500 dark:text-slate-400">{roleLabel}</span></span>
+            <button type="button" onClick={() => void handleLogout()} className="flex size-10 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 dark:hover:bg-rose-500/10" aria-label="Sign out"><LogOut className="size-4" aria-hidden="true" /></button>
+          </div>
+        </div>
+      </aside>
+
       <Dialog open={isCanvasDialogOpen} onOpenChange={setIsCanvasDialogOpen}>
         <DialogContent showCloseButton={false} className="rounded-2xl p-6">
           <DialogHeader className="gap-2">
-            <DialogTitle>{"Jump to third-party application"}</DialogTitle>
-            <DialogDescription className="text-sm leading-6">
-              {"This entrance is for personal testing only. It is recommended to deploy it locally before using it for a long time. The jump address will bring the project address and current key by default to automatically fill in the connection information; if you are not sure, you can cancel and manually go to the application and enter it yourself."}
-            </DialogDescription>
+            <DialogTitle>Open connected application?</DialogTitle>
+            <DialogDescription className="text-sm leading-6">Your current API endpoint and access key will be included in the link so the connected application can configure itself automatically.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <div className="text-xs font-medium text-stone-500">{"Complete jump address"}</div>
-            <div className="max-h-28 overflow-auto break-all rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-xs leading-5 text-stone-700">
-              {canvasDisplayHref}
-            </div>
+            <div className="text-xs font-semibold text-slate-500">Destination</div>
+            <div className="max-h-28 overflow-auto break-all rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs leading-5 text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">{canvasDisplayHref}</div>
           </div>
           <DialogFooter className="pt-2">
-            <DialogClose asChild>
-              <Button type="button" variant="outline" className="rounded-xl border-stone-200 bg-white text-stone-700">
-                {"Cancel"}
-              </Button>
-            </DialogClose>
-            <Button type="button" className="rounded-xl bg-stone-950 text-white hover:bg-stone-800" onClick={confirmCanvasOpen}>
-              {"Continue to jump"}
-            </Button>
+            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+            <Button type="button" onClick={confirmCanvasOpen}>Open application <ExternalLink className="size-4" /></Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

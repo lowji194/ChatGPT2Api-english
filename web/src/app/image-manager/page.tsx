@@ -275,9 +275,10 @@ function ImageManagerContent() {
   return (
     <section className="space-y-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1">
-          <div className="text-xs font-semibold tracking-[0.18em] text-stone-500 uppercase">Images</div>
-          <h1 className="text-2xl font-semibold tracking-tight">Image management</h1>
+        <div className="space-y-1.5">
+          <div className="text-xs font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-300">Assets</div>
+          <h1 className="text-2xl font-bold tracking-[-0.025em] text-slate-950 sm:text-3xl dark:text-white">Image library</h1>
+          <p className="max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">Browse, tag, download, and manage generated assets from one place.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <DateRangeFilter startDate={startDate} endDate={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
@@ -286,7 +287,7 @@ function ImageManagerContent() {
           </Button>
           <Button onClick={() => void loadImages()} disabled={isLoading} className="h-10 rounded-xl bg-stone-950 px-4 text-white hover:bg-stone-800">
             {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : <Search className="size-4" />}
-            {"Query"}
+            Search
           </Button>
           <Button variant="outline" onClick={() => setDeleteMode("filtered")} disabled={isDeleting || items.length === 0 || (!startDate && !endDate)} className="h-10 rounded-xl border-rose-200 bg-white px-4 text-rose-600 hover:bg-rose-50">
             <Trash2 className="size-4" />

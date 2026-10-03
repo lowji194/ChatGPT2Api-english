@@ -715,11 +715,10 @@ function AccountsPageContent() {
   return (
     <>
       <section className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="space-y-1">
-          <div className="text-xs font-semibold tracking-[0.18em] text-stone-500 uppercase">
-            Account Pool
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">Account management</h1>
+        <div className="space-y-1.5">
+          <div className="text-xs font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-300">Infrastructure</div>
+          <h1 className="text-2xl font-bold tracking-[-0.025em] text-slate-950 sm:text-3xl dark:text-white">Account pool</h1>
+          <p className="max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">Monitor availability, quotas, and routing for every connected ChatGPT account.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -730,7 +729,7 @@ function AccountsPageContent() {
             disabled={isLoading || isRefreshing || isDeleting}
           >
             <RefreshCw className={cn("size-4", isLoading ? "animate-spin" : "")} />
-            {"refresh"}
+            Refresh
           </Button>
           <Button
             variant="outline"
@@ -739,7 +738,7 @@ function AccountsPageContent() {
             disabled={isLoading || isRefreshing || isDeleting || accounts.length === 0}
           >
             <RefreshCw className={cn("size-4", isRefreshing ? "animate-spin" : "")} />
-            {"Refresh all account information and quotas with one click"}
+            Sync all accounts
           </Button>
           <AccountImportDialog
             disabled={isLoading || isRefreshing || isDeleting}
@@ -756,7 +755,7 @@ function AccountsPageContent() {
             disabled={accounts.length === 0}
           >
             <Download className="size-4" />
-            {"Export all Tokens"}
+            Export tokens
           </Button>
         </div>
       </section>

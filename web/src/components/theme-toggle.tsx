@@ -5,10 +5,10 @@ import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 export function ThemeToggle() {
   return (
     <AnimatedThemeToggler
-      aria-label="switch theme"
-      title="switch theme"
+      aria-label="Switch theme"
+      title="Switch theme"
       variant="circle"
-      className="inline-flex size-8 shrink-0 items-center justify-center text-stone-500 transition hover:text-stone-900 dark:text-stone-300 dark:hover:text-white [&_svg]:size-4"
+      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white [&_svg]:size-4"
     />
   );
 }

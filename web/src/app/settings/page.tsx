@@ -20,11 +20,11 @@ import { UserKeysCard } from "./components/user-keys-card";
 import { useSettingsStore } from "./store";
 
 const settingsTabs = [
-  { value: "basic", title: "Basic configuration" },
-  { value: "backup", title: "backup" },
-  { value: "keys", title: "user key" },
-  { value: "api-docs", title: "Interface access" },
-  { value: "canvas", title: "canvas entrance" },
+  { value: "basic", title: "General" },
+  { value: "backup", title: "Backups" },
+  { value: "keys", title: "Access keys" },
+  { value: "api-docs", title: "API reference" },
+  { value: "canvas", title: "Integrations" },
   { value: "proxy", title: "FlareSolverr" },
   { value: "cpa", title: "CPA" },
   { value: "sub2api", title: "Sub2API" },
@@ -80,7 +80,7 @@ function SettingsPageContent() {
       <SettingsDataController />
       <SettingsHeader />
       <Tabs defaultValue="basic" className="space-y-4">
-        <div className="sticky top-3 z-20 overflow-x-auto rounded-xl border border-white/80 bg-white/90 px-3 py-2 shadow-sm backdrop-blur">
+        <div className="sticky top-20 z-20 overflow-x-auto rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-sm backdrop-blur-xl lg:top-3 dark:border-white/10 dark:bg-slate-950/85">
           <TabsList variant="line" className="min-w-max justify-start">
             {settingsTabs.map((tab) => (
               <TabsTrigger key={tab.value} value={tab.value} className="px-4">

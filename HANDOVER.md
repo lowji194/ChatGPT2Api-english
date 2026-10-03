@@ -1,6 +1,6 @@
 # chatgpt2api production handover
 
-Updated: 2026-10-03 12:00 +07
+Updated: 2026-10-03 12:52 +07
 
 ## Current architecture
 
@@ -28,6 +28,7 @@ The backend remains Python/FastAPI. The frontend remains Next.js/TypeScript and 
 - Main backup: `/root/backups/chatgpt2api-clean-docker-20261003-103054`
 - MySQL-to-SQLite backup: `/root/backups/chatgpt2api-mysql-to-sqlite-20261003-105740`
 - Pre-v1.8/English backup: `/root/backups/chatgpt2api-pre-v1.8-english-20261003-113905`
+- Pre-SaaS-UI backup: `/root/backups/chatgpt2api-pre-saas-ui-20261003-124625`
 - Earlier source rollback: `/root/backups/chatgpt2api-old-source-20261003-1026`
 
 System services:
@@ -87,6 +88,8 @@ systemctl restart chatgpt2api.service
 ```
 
 The deployed frontend is English. User-facing strings are localized directly in `web/src`, while Chinese account-status values remain unchanged internally for API and database compatibility. `CHANGELOG.md` contains the localized release notes embedded at build time. The version checker fetches only the newest version number, so untranslated upstream notes do not replace the local English notes at runtime.
+
+The SaaS interface design source of truth is `design-system/chatgpt2api-console/MASTER.md`. It defines the responsive sidebar shell, semantic colors, typography, density, interaction, dark mode, and accessibility rules. Keep new pages and components aligned with this file. The main shared styling lives in `web/src/app/globals.css` and `web/src/components/ui`; avoid page-specific replacements for shared primitives.
 
 ## SQLite verification and backup
 
@@ -193,3 +196,10 @@ After the v1.8.0 and English frontend deployment on 2026-10-03:
 - A real completion returned HTTP 200, and SSE returned HTTP 200 with `text/event-stream` and terminated with `data: [DONE]`.
 - SQLite still contained 9 accounts and 1 auth key, used WAL mode, and passed its integrity check.
 - SOCKS WARP and Privoxy egress both returned `warp=on`.
+
+After the SaaS UI deployment on 2026-10-03:
+
+- The responsive desktop sidebar, mobile app bar/drawer, login experience, shared controls, data tables, tabs, dialogs, page headers, and light/dark themes were redesigned.
+- Next.js production build and `tsc --noEmit` passed.
+- Browser checks passed at 1440×1000 and 390×844; the 390px viewport had no document-level horizontal overflow and no visible web pointer target smaller than 24px.
+- Reduced-motion behavior is defined globally, viewport zoom remains enabled, and navigation controls have text labels and visible focus states.
