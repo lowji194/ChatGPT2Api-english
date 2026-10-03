@@ -24,13 +24,30 @@ const LogType = {
 } as const;
 
 const typeLabels: Record<string, string> = {
-  [LogType.Call]: "call log",
-  [LogType.Account]: "Account management log",
+  [LogType.Call]: "API call",
+  [LogType.Account]: "Account event",
 };
+
+const logTextMap: Record<string, string> = {
+  "管理员": "Administrator",
+  "管理员密钥": "Administrator key",
+  "调用失败": "Generation failed",
+  "文本生成调用失败": "Text generation failed",
+  "流式调用失败": "Streaming failed",
+  "调用完成": "Completed",
+  "流式调用结束": "Streaming completed",
+  "文本生成": "Text generation",
+  "更新账号": "Account updated",
+  "正常": "Active",
+};
+
+function translateLogText(value: string) {
+  return Object.entries(logTextMap).reduce((translated, [source, target]) => translated.replaceAll(source, target), value.trim());
+}
 
 function getDetailText(item: SystemLog, key: string) {
   const value = item.detail?.[key];
-  return typeof value === "string" || typeof value === "number" ? String(value) : "-";
+  return typeof value === "string" || typeof value === "number" ? translateLogText(String(value)) : "-";
 }
 
 function formatDuration(item: SystemLog) {
@@ -195,14 +212,14 @@ function LogsContent() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12"></TableHead>
-                  <TableHead>{"time"}</TableHead>
-                  <TableHead>{"type"}</TableHead>
-                  {isCallLog ? <TableHead>{"Token name"}</TableHead> : null}
-                  {isCallLog ? <TableHead>{"The call takes time"}</TableHead> : null}
-                  {isCallLog ? <TableHead>{"state"}</TableHead> : null}
-                  {isCallLog ? <TableHead className="w-36">{"picture"}</TableHead> : null}
-                  <TableHead>{"Brief description"}</TableHead>
-                  <TableHead className="w-40">{"operate"}</TableHead>
+                  <TableHead>Time</TableHead>
+                  <TableHead>Type</TableHead>
+                  {isCallLog ? <TableHead>Access key</TableHead> : null}
+                  {isCallLog ? <TableHead>Duration</TableHead> : null}
+                  {isCallLog ? <TableHead>Status</TableHead> : null}
+                  {isCallLog ? <TableHead className="w-36">Images</TableHead> : null}
+                  <TableHead>Summary</TableHead>
+                  <TableHead className="w-40">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -249,7 +266,7 @@ function LogsContent() {
                           )}
                         </TableCell>
                       ) : null}
-                      <TableCell className="max-w-[420px] truncate text-muted-foreground">{item.summary || "-"}</TableCell>
+                      <TableCell className="max-w-[420px] truncate text-muted-foreground">{translateLogText(item.summary || "-")}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Button variant="ghost" className="h-8 rounded-lg px-3 text-foreground/80" onClick={() => openDetail(item)}>

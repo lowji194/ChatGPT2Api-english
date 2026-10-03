@@ -499,7 +499,7 @@ class AccountService:
 
                 log_service.add(
                     LOG_TYPE_ACCOUNT,
-                    "更新账号",
+                    "Account updated",
                     {
                         "source": event,
                         "old_token": anonymize_token(access_token),
@@ -516,7 +516,7 @@ class AccountService:
                 if error_type == "password_verify_failed_403" and isinstance(result.get("detail"), dict):
                     log_service.add(
                         LOG_TYPE_ACCOUNT,
-                        "更新账号",
+                        "Account updated",
                         {
                             "source": event,
                             "token": anonymize_token(access_token),
@@ -551,7 +551,7 @@ class AccountService:
                 else:
                     log_service.add(
                         LOG_TYPE_ACCOUNT,
-                        "更新账号",
+                        "Account updated",
                         {
                             "source": event,
                             "token": anonymize_token(access_token),
@@ -568,7 +568,7 @@ class AccountService:
         except Exception as exc:
             log_service.add(
                 LOG_TYPE_ACCOUNT,
-                "更新账号",
+                "Account updated",
                 {
                     "source": event,
                     "token": anonymize_token(access_token),
@@ -1232,7 +1232,7 @@ class AccountService:
             self._accounts[access_token] = account
             self._save_accounts()
             if not quiet:
-                log_service.add(LOG_TYPE_ACCOUNT, "更新账号",
+                log_service.add(LOG_TYPE_ACCOUNT, "Account updated",
                                 {"token": anonymize_token(access_token), "status": account.get("status")})
             return dict(account)
         return None

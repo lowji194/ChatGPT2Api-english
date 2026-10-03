@@ -13,13 +13,13 @@
 
 ### Layout Overrides
 
-- **Max Width:** 800px (narrow, focused)
-- **Layout:** Single column, centered
-- **Sections:** Hero (product + live preview or status) > Key metrics/indicators > How it works > CTA (Start trial / Contact)
+- **Max Width:** 1680px (operations workspace)
+- **Layout:** Full-width dashboard below a horizontal menubar
+- **Sections:** Compact page header > unified status strip > filters and bulk actions > dense account table
 
 ### Spacing Overrides
 
-- **Content Density:** Low — focus on clarity
+- **Content Density:** High — compact operations dashboard
 
 ### Typography Overrides
 

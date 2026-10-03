@@ -58,7 +58,7 @@ function getDraggedImageFiles(dataTransfer: DataTransfer) {
 }
 
 const qualityOptions = [
-  { value: "auto", label: "automatic" },
+  { value: "auto", label: "Auto" },
   { value: "low", label: "Low" },
   { value: "medium", label: "middle" },
   { value: "high", label: "high" },
@@ -285,7 +285,7 @@ export function ImageComposer({
               placeholder={
                 referenceImages.length > 0
                   ? "Describe how you would like to modify the reference image"
-                  : "Enter the picture you want to generate, or you can directly paste the picture"
+                  : "Describe the image you want to create"
               }
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
@@ -318,7 +318,7 @@ export function ImageComposer({
                     <span className="hidden sm:inline">{referenceImages.length > 0 ? "Add reference image" : "upload"}</span>
                   </Button>
                   <div className="shrink-0 rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-foreground/80 sm:px-3 sm:py-2 sm:text-xs">
-                    <span className="hidden sm:inline">{"remaining balance"} </span>{availableQuota}
+                    <span className="hidden sm:inline">Credits </span>{availableQuota}
                   </div>
                   {activeTaskCount > 0 && (
                     <div className="flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-700 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs">

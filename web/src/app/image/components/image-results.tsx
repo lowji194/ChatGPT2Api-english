@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
-import { Clock3, Download, EyeOff, LoaderCircle, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { Clock3, Download, EyeOff, ImageIcon, LoaderCircle, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -123,23 +123,12 @@ export function ImageResults({
   if (!selectedConversation) {
     return (
       <div className="flex h-full min-h-[260px] items-center justify-center text-center sm:min-h-[420px]">
-        <div className="w-full max-w-4xl">
-          <h1
-            className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl md:text-5xl"
-            style={{
-              fontFamily: '"Palatino Linotype","Book Antiqua","URW Palladio L","Times New Roman",serif',
-            }}
-          >
+        <div className="w-full max-w-2xl rounded-xl border border-dashed border-border bg-card/55 px-6 py-12 backdrop-blur-sm">
+          <div className="mx-auto mb-4 flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary"><ImageIcon className="size-5" aria-hidden="true" /></div>
+          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl">
             Turn ideas into images
           </h1>
-          <p
-            className="mx-auto mt-3 max-w-[280px] text-sm italic tracking-[0.01em] text-muted-foreground sm:mt-4 sm:max-w-none sm:text-[15px]"
-            style={{
-              fontFamily: '"Palatino Linotype","Book Antiqua","URW Palladio L","Times New Roman",serif',
-            }}
-          >
-            {"Preserve local history and task status in the same window, and continue to initiate new stateless edits from existing results graphs."}
-          </p>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted-foreground">Create a new prompt below or add a reference image to start editing.</p>
         </div>
       </div>
     );

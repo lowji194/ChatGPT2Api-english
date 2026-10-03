@@ -851,31 +851,28 @@ function AccountsPageContent() {
         </DialogContent>
       </Dialog>
 
-      <section className="space-y-2">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <section className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+        <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-3 xl:grid-cols-6 xl:divide-y-0">
           {metricCards.map((item) => {
             const Icon = item.icon;
             const value = (refreshSummary ?? summary)[item.key];
             return (
-              <Card key={item.key} className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
-                <CardContent className="p-3.5">
-                  <div className="mb-2 flex items-start justify-between">
+              <div key={item.key} className="min-w-0 p-3.5">
+                  <div className="mb-1.5 flex items-start justify-between gap-2">
                     <span className="text-xs font-medium text-muted-foreground">{item.label}</span>
                     <Icon className="size-4 text-muted-foreground" />
                   </div>
-                  <div className={cn("text-2xl font-semibold tracking-tight", item.color)}>
+                  <div className={cn("text-xl font-semibold tracking-tight", item.color)}>
                     <span className={typeof value === "number" ? "" : "text-[1.1rem]"}>
                       {typeof value === "number" ? formatCompact(value) : value}
                     </span>
                   </div>
-                </CardContent>
-              </Card>
+              </div>
             );
           })}
         </div>
-        <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
-          <CardContent className="p-3.5">
-            <div className="mb-2 text-sm font-medium text-foreground/80">
+        <div className="border-t border-border bg-muted/35 px-3.5 py-3">
+            <div className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               Available models
               <span className="ml-1 text-muted-foreground">({availableModels.length})</span>
             </div>
@@ -885,7 +882,7 @@ function AccountsPageContent() {
                   <button
                     key={model.id}
                     type="button"
-                    className="inline-flex cursor-pointer items-center rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground/80 transition hover:border-border hover:bg-muted"
+                    className="inline-flex items-center rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
                     onClick={() => {
                       void navigator.clipboard.writeText(model.id);
                       toast.success("Model name copied");
@@ -907,8 +904,7 @@ function AccountsPageContent() {
                 <span className="text-sm text-muted-foreground">No models available</span>
               )}
             </div>
-          </CardContent>
-        </Card>
+        </div>
       </section>
 
       <section className="space-y-3">
@@ -1043,27 +1039,23 @@ function AccountsPageContent() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1000px] text-left">
-                <thead className="border-b border-border text-[11px] text-muted-foreground uppercase tracking-[0.18em]">
+              <table className="w-full min-w-[1080px] table-fixed text-left">
+                <thead className="border-b border-border bg-muted/50 text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
                   <tr>
-                    <th className="w-12 px-4 py-3">
+                    <th className="w-12 px-3 py-3">
                       <Checkbox
                         checked={allCurrentSelected}
                         onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
                       />
                     </th>
-                    <th className="w-56 px-4 py-3">Token</th>
-                    <th className="w-28 px-4 py-3">Type</th>
-                    <th className="w-24 px-4 py-3">Source</th>
-                    <th className="w-24 px-4 py-3">Status</th>
-                    <th className="w-56 px-4 py-3">Account</th>
-                    <th className="w-32 px-4 py-3">Created</th>
-                    <th className="w-24 px-4 py-3">Quota</th>
-                    <th className="w-40 px-4 py-3">Resets</th>
-                    <th className="w-18 px-4 py-3">Active</th>
-                    <th className="w-18 px-4 py-3">Success</th>
-                    <th className="w-18 px-4 py-3">Failed</th>
-                    <th className="w-24 px-4 py-3">Actions</th>
+                    <th className="w-[310px] px-3 py-3">Account</th>
+                    <th className="w-40 px-3 py-3">Connection</th>
+                    <th className="w-28 px-3 py-3">Status</th>
+                    <th className="w-20 px-3 py-3">Quota</th>
+                    <th className="w-44 px-3 py-3">Reset</th>
+                    <th className="w-20 px-3 py-3 text-center">Jobs</th>
+                    <th className="w-28 px-3 py-3">Results</th>
+                    <th className="w-32 px-3 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1076,7 +1068,7 @@ function AccountsPageContent() {
                         key={account.access_token}
                         className="border-b border-border/80 text-sm text-foreground/80 transition-colors hover:bg-muted/70"
                       >
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-3">
                           <Checkbox
                             checked={selectedIds.includes(account.access_token)}
                             onCheckedChange={(checked) => {
@@ -1088,14 +1080,14 @@ function AccountsPageContent() {
                             }}
                           />
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium tracking-tight text-foreground/80">
-                              {maskToken(account.access_token)}
-                            </span>
+                        <td className="px-3 py-3">
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-medium text-foreground" title={account.email ?? ""}>{account.email ?? "Unknown account"}</div>
+                            <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                              <span className="truncate">{maskToken(account.access_token)}</span>
                             <button
                               type="button"
-                              className="rounded-lg p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground/80"
+                              className="shrink-0 rounded p-1 transition-colors hover:bg-muted hover:text-foreground"
                               onClick={() => {
                                 void navigator.clipboard.writeText(account.access_token);
                                 toast.success("Token copied");
@@ -1104,19 +1096,20 @@ function AccountsPageContent() {
                             >
                               <Copy className="size-4" />
                             </button>
+                            </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <Badge variant="secondary" className="rounded-md bg-muted text-foreground/80">
+                        <td className="px-3 py-3">
+                          <div className="flex flex-wrap gap-1.5">
+                          <Badge variant="secondary" className="rounded-md bg-muted text-foreground">
                             {displayAccountType(account)}
                           </Badge>
-                        </td>
-                        <td className="px-4 py-3">
-                          <Badge variant="outline" className="rounded-md border-border text-foreground/80">
+                          <Badge variant="outline" className="rounded-md border-border text-muted-foreground">
                             {displayAccountSource(account)}
                           </Badge>
+                          </div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-3">
                           <Badge
                             variant={status.badge}
                             className="inline-flex items-center gap-1 rounded-md px-2 py-1"
@@ -1125,37 +1118,20 @@ function AccountsPageContent() {
                             {accountStatusLabels[account.status]}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="text-xs leading-5 text-muted-foreground">{account.email ?? "—"}</div>
-                        </td>
-                        <td className="px-4 py-3 text-xs leading-5 text-muted-foreground">
-                          {(() => {
-                            const raw = (account as any).created_at;
-                            if (!raw) return "—";
-                            try {
-                              const d = new Date(raw + "Z");
-                              if (isNaN(d.getTime())) return String(raw).slice(0, 10);
-                              return d.toLocaleDateString("en-GB", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-                            } catch { return String(raw).slice(0, 10); }
-                          })()}
-                        </td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-3">
                           <Badge variant="info" className="rounded-md">
                             {formatQuota(account)}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 text-xs leading-5 text-muted-foreground">
+                        <td className="px-3 py-3 text-xs text-muted-foreground">
                           {(() => {
                             const restore = formatRestoreAt(account.restore_at);
                             return (
-                              <div className="space-y-0.5">
-                                {restore.relative ? <div className="font-medium text-foreground/80">{restore.relative}</div> : null}
-                                <div>{restore.absolute}</div>
-                              </div>
+                              <span className="block truncate whitespace-nowrap font-medium text-foreground" title={restore.absolute}>{restore.relative || restore.absolute}</span>
                             );
                           })()}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-3 text-center">
                           {(() => {
                             const inflight = account.image_inflight ?? 0;
                             return (
@@ -1176,15 +1152,19 @@ function AccountsPageContent() {
                             );
                           })()}
                         </td>
-                        <td className="px-4 py-3 text-muted-foreground">{account.success}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{account.fail}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-1 text-muted-foreground">
+                        <td className="px-3 py-3 text-xs">
+                          <span className="font-semibold text-emerald-600">{account.success}</span>
+                          <span className="mx-1.5 text-border">/</span>
+                          <span className="font-semibold text-rose-500">{account.fail}</span>
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="flex items-center justify-end gap-1 text-muted-foreground">
                             <button
                               type="button"
                               className="rounded-lg p-2 transition hover:bg-muted hover:text-foreground/80"
                               onClick={() => openEditDialog(account)}
                               disabled={isUpdating}
+                              aria-label="Edit account"
                             >
                               <Pencil className="size-4" />
                             </button>
@@ -1193,6 +1173,7 @@ function AccountsPageContent() {
                               className="rounded-lg p-2 transition hover:bg-muted hover:text-foreground/80"
                               onClick={() => void handleRefreshAccounts([account.access_token])}
                               disabled={isRefreshing || refreshingTokens.has(account.access_token)}
+                              aria-label="Sync account"
                             >
                               <RefreshCw className={cn("size-4", (isRefreshing || refreshingTokens.has(account.access_token)) ? "animate-spin" : "")} />
                             </button>
@@ -1201,6 +1182,7 @@ function AccountsPageContent() {
                               className="rounded-lg p-2 transition hover:bg-rose-50 hover:text-rose-500"
                               onClick={() => void handleDeleteTokens([account.access_token])}
                               disabled={isDeleting}
+                              aria-label="Delete account"
                             >
                               <Trash2 className="size-4" />
                             </button>

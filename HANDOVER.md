@@ -212,3 +212,12 @@ After the clean UI rebuild on 2026-10-03:
 - Next.js production build and `tsc --noEmit` passed. Live browser checks passed at 1440×1000 and 390×844, and the mobile document had no horizontal overflow.
 - The pre-deployment UI backup is `/root/backups/chatgpt2api-pre-clean-ui-20261003-133509`.
 - The immediately previous deployed frontend remains at `/www/wwwroot/gpt.theloi.io.vn/web_dist.pre-clean-ui-20261003-133509` for direct rollback.
+
+After the menubar workspace rebuild on 2026-10-03:
+
+- The sidebar shell was removed across every route and replaced by a shared horizontal menubar. Mobile uses the same menu as a horizontally scrollable bar.
+- Administrator login and the brand link open `/accounts`; non-administrator login still opens `/image`.
+- Accounts now uses a unified status strip and a nine-column operations table. Related fields are grouped, and reset time remains on one line with the exact timestamp available as a tooltip.
+- Generate, Library, Activity, Playground, Settings, and Login use the same full-width workspace, background, surface, control, and navigation system.
+- Stored Chinese log summaries are translated at render time, while new call/account logs are written with English summaries and identity labels.
+- The rollback backup made before this deployment is `/root/backups/chatgpt2api-pre-menubar-rebuild-20261003-144240`.

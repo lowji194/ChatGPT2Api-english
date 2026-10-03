@@ -94,7 +94,7 @@ export function ImageSidebar({
               {"Reading session records"}
             </div>
           ) : conversations.length === 0 ? (
-            <div className="px-2 py-3 text-sm leading-6 text-muted-foreground">{"There is no picture record yet, it will be displayed here after entering the prompt word."}</div>
+            <div className="px-2 py-3 text-sm leading-6 text-muted-foreground">No generations yet. Start with a prompt.</div>
           ) : (
             conversations.map((conversation) => {
               const active = conversation.id === selectedConversationId;
