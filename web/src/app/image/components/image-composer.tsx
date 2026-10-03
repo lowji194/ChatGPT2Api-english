@@ -229,7 +229,7 @@ export function ImageComposer({
                     setLightboxIndex(index);
                     setLightboxOpen(true);
                   }}
-                  className="group size-14 overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 transition hover:border-stone-300 sm:size-16"
+                  className="group size-14 overflow-hidden rounded-2xl border border-border bg-muted transition hover:border-border sm:size-16"
                   aria-label={`Preview reference image ${image.name || index + 1}`}
                 >
                   <img
@@ -244,7 +244,7 @@ export function ImageComposer({
                     event.stopPropagation();
                     onRemoveReferenceImage(index);
                   }}
-                  className="absolute -right-1 -top-1 inline-flex size-5 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500 transition hover:border-stone-300 hover:text-stone-800"
+                  className="absolute -right-1 -top-1 inline-flex size-5 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:border-border hover:text-foreground"
                   aria-label={`Remove reference image ${image.name || index + 1}`}
                 >
                   <X className="size-3" />
@@ -256,8 +256,8 @@ export function ImageComposer({
 
         <div
           className={cn(
-            "overflow-hidden rounded-[24px] border border-stone-200 bg-white shadow-[0_14px_60px_-42px_rgba(15,23,42,0.45)] transition dark:border-white/10 dark:bg-stone-950/80 sm:rounded-[32px] sm:shadow-none",
-            isDraggingImage && "border-stone-900 bg-stone-50",
+            "overflow-hidden rounded-[24px] border border-border bg-card shadow-[0_14px_60px_-42px_rgba(15,23,42,0.45)] transition dark:border-border/10 dark:bg-slate-950/80 sm:rounded-[32px] sm:shadow-none",
+            isDraggingImage && "border-border bg-muted",
           )}
         >
           <div
@@ -293,31 +293,31 @@ export function ImageComposer({
                   void onSubmit();
                 }
               }}
-              className="min-h-[82px] resize-none rounded-[24px] border-0 bg-transparent px-4 pt-4 pb-2 text-[15px] leading-6 text-stone-900 shadow-none placeholder:text-stone-400 focus-visible:ring-0 dark:text-stone-100 dark:placeholder:text-stone-500 sm:min-h-[148px] sm:rounded-[32px] sm:px-6 sm:pt-6 sm:pb-20 sm:leading-7"
+              className="min-h-[82px] resize-none rounded-[24px] border-0 bg-transparent px-4 pt-4 pb-2 text-[15px] leading-6 text-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 dark:text-slate-100 dark:placeholder:text-muted-foreground sm:min-h-[148px] sm:rounded-[32px] sm:px-6 sm:pt-6 sm:pb-20 sm:leading-7"
             />
             {isDraggingImage ? (
-              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[24px] border-2 border-dashed border-stone-900 bg-white/85 text-sm font-medium text-stone-900 backdrop-blur-[1px] sm:rounded-[32px]">
-                <div className="flex items-center gap-2 rounded-full bg-stone-950 px-4 py-2 text-white shadow-lg">
+              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[24px] border-2 border-dashed border-border bg-card/85 text-sm font-medium text-foreground backdrop-blur-[1px] sm:rounded-[32px]">
+                <div className="flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2 text-white shadow-lg">
                   <ImagePlus className="size-4" />
                   <span>{"Release to upload reference image"}</span>
                 </div>
               </div>
             ) : null}
 
-            <div className="rounded-b-[24px] border-t border-stone-100 bg-white px-3 pb-3 pt-2 dark:border-white/10 dark:bg-stone-950/95 sm:absolute sm:inset-x-0 sm:bottom-0 sm:rounded-b-none sm:border-t-0 sm:bg-gradient-to-t sm:from-white sm:via-white/95 sm:to-transparent sm:px-6 sm:pb-4 sm:pt-6 sm:dark:from-stone-950 sm:dark:via-stone-950/95 sm:dark:to-stone-950/0" onClick={(event) => event.stopPropagation()}>
+            <div className="rounded-b-[24px] border-t border-border bg-card px-3 pb-3 pt-2 dark:border-border/10 dark:bg-slate-950/95 sm:absolute sm:inset-x-0 sm:bottom-0 sm:rounded-b-none sm:border-t-0 sm:bg-gradient-to-t sm:from-background sm:via-background/95 sm:to-transparent sm:px-6 sm:pb-4 sm:pt-6 sm:dark:from-background sm:dark:via-background/95 sm:dark:to-background/0" onClick={(event) => event.stopPropagation()}>
               <div className="flex items-end justify-between gap-2 sm:gap-3">
                 <div className="hide-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:pb-0">
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-9 shrink-0 rounded-full border-stone-200 bg-white px-3 text-xs font-medium text-stone-700 shadow-none sm:h-10 sm:px-4 sm:text-sm"
+                    className="h-9 shrink-0 rounded-full border-border bg-card px-3 text-xs font-medium text-foreground/80 shadow-none sm:h-10 sm:px-4 sm:text-sm"
                     onClick={onPickReferenceImage}
                     aria-label={referenceImages.length > 0 ? "Add reference image" : "upload"}
                   >
                     <ImagePlus className="size-3.5 sm:size-4" />
                     <span className="hidden sm:inline">{referenceImages.length > 0 ? "Add reference image" : "upload"}</span>
                   </Button>
-                  <div className="shrink-0 rounded-full bg-stone-100 px-2 py-1 text-[10px] font-medium text-stone-600 sm:px-3 sm:py-2 sm:text-xs">
+                  <div className="shrink-0 rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-foreground/80 sm:px-3 sm:py-2 sm:text-xs">
                     <span className="hidden sm:inline">{"remaining balance"} </span>{availableQuota}
                   </div>
                   {activeTaskCount > 0 && (
@@ -330,7 +330,7 @@ export function ImageComposer({
                     <button
                       ref={sizeMenuBtnRef}
                       type="button"
-                      className="inline-flex h-9 w-fit max-w-[calc(100vw-12rem)] items-center justify-between gap-2 rounded-full bg-stone-100 px-4 text-left text-xs font-semibold text-stone-900 sm:h-10 sm:max-w-none sm:text-sm"
+                      className="inline-flex h-9 w-fit max-w-[calc(100vw-12rem)] items-center justify-between gap-2 rounded-full bg-muted px-4 text-left text-xs font-semibold text-foreground sm:h-10 sm:max-w-none sm:text-sm"
                       onClick={() => {
                         if (!isSizeMenuOpen && sizeMenuBtnRef.current) {
                           const rect = sizeMenuBtnRef.current.getBoundingClientRect();
@@ -346,7 +346,7 @@ export function ImageComposer({
                     {isSizeMenuOpen ? (
                       <div
                         ref={sizeMenuRef}
-                        className="fixed z-[80] max-h-[62dvh] overflow-y-auto rounded-[24px] border border-stone-200/70 bg-white p-4 shadow-[0_30px_90px_-34px_rgba(15,23,42,0.42)] sm:max-h-none sm:overflow-visible"
+                        className="fixed z-[80] max-h-[62dvh] overflow-y-auto rounded-[24px] border border-border/70 bg-card p-4 shadow-[0_30px_90px_-34px_rgba(15,23,42,0.42)] sm:max-h-none sm:overflow-visible"
                         style={{
                           top: sizeMenuPos.top,
                           left: sizeMenuPos.left,
@@ -354,22 +354,22 @@ export function ImageComposer({
                           width: "min(460px, calc(100vw - 2rem))",
                         }}
                       >
-                        <h3 className="mb-3 text-base font-semibold text-stone-950">{"Image settings"}</h3>
+                        <h3 className="mb-3 text-base font-semibold text-foreground">{"Image settings"}</h3>
                         <div className="mb-3">
-                          <div className="mb-2 text-sm font-medium text-stone-900">{"Model"}</div>
+                          <div className="mb-2 text-sm font-medium text-foreground">{"Model"}</div>
                           <Select
                             value={imageModel}
                             onValueChange={(value) => {
                               onImageModelChange(value as ImageModel);
                             }}
                           >
-                            <SelectTrigger className="h-10 rounded-xl border-stone-200 bg-white text-sm shadow-none">
+                            <SelectTrigger className="h-10 rounded-xl border-border bg-card text-sm shadow-none">
                               <div className="flex min-w-0 items-center gap-2">
                                 <img
                                   src="/openai.svg"
                                   alt=""
                                   aria-hidden="true"
-                                  className="size-4 shrink-0 text-stone-700"
+                                  className="size-4 shrink-0 text-foreground/80"
                                 />
                                 <span className="truncate">{selectedModelLabel}</span>
                               </div>
@@ -394,7 +394,7 @@ export function ImageComposer({
                           </Select>
                         </div>
                         <div className="mb-3">
-                          <div className="mb-2 text-sm font-medium text-stone-900">{"quality"}</div>
+                          <div className="mb-2 text-sm font-medium text-foreground">{"quality"}</div>
                           <div className="grid grid-cols-4 gap-2">
                             {qualityOptions.map((option) => {
                               const active = option.value === imageQuality;
@@ -403,8 +403,8 @@ export function ImageComposer({
                                   key={option.value}
                                   type="button"
                                   className={cn(
-                                    "h-9 cursor-pointer rounded-full border border-stone-200 bg-white text-sm text-stone-800 transition hover:border-stone-300 hover:bg-stone-50",
-                                    active && "border-stone-950 bg-white font-medium text-stone-950",
+                                    "h-9 cursor-pointer rounded-full border border-border bg-card text-sm text-foreground transition hover:border-border hover:bg-muted",
+                                    active && "border-border bg-card font-medium text-foreground",
                                   )}
                                   onClick={() => onImageQualityChange(option.value)}
                                 >
@@ -415,38 +415,38 @@ export function ImageComposer({
                           </div>
                         </div>
                         <div className="mb-3">
-                          <div className="mb-2 flex items-center gap-1.5 text-sm font-medium text-stone-900">
-                            {"size"} <Info className="size-3.5 text-stone-400" />
+                          <div className="mb-2 flex items-center gap-1.5 text-sm font-medium text-foreground">
+                            {"size"} <Info className="size-3.5 text-muted-foreground" />
                           </div>
                           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                            <div className="flex items-center rounded-lg bg-stone-100 px-3 py-1.5 text-sm text-stone-700">
-                              <span className="mr-2 text-stone-500">W</span>
+                            <div className="flex items-center rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground/80">
+                              <span className="mr-2 text-muted-foreground">W</span>
                               <Input
                                 type="number"
                                 inputMode="numeric"
                                 min="1"
                                 value={imageWidth}
                                 onChange={(event) => onImageWidthChange(event.target.value)}
-                                className="h-7 border-0 bg-transparent px-0 text-sm font-medium text-stone-800 shadow-none focus-visible:ring-0"
+                                className="h-7 border-0 bg-transparent px-0 text-sm font-medium text-foreground shadow-none focus-visible:ring-0"
                               />
                             </div>
-                            <span className="text-stone-400">×</span>
-                            <div className="flex items-center rounded-lg bg-stone-100 px-3 py-1.5 text-sm text-stone-700">
-                              <span className="mr-2 text-stone-500">H</span>
+                            <span className="text-muted-foreground">×</span>
+                            <div className="flex items-center rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground/80">
+                              <span className="mr-2 text-muted-foreground">H</span>
                               <Input
                                 type="number"
                                 inputMode="numeric"
                                 min="1"
                                 value={imageHeight}
                                 onChange={(event) => onImageHeightChange(event.target.value)}
-                                className="h-7 border-0 bg-transparent px-0 text-sm font-medium text-stone-800 shadow-none focus-visible:ring-0"
+                                className="h-7 border-0 bg-transparent px-0 text-sm font-medium text-foreground shadow-none focus-visible:ring-0"
                               />
                             </div>
                           </div>
                         </div>
                         <div className="mb-3">
-                          <div className="mb-2 flex items-center gap-1.5 text-sm font-medium text-stone-900">
-                            {"aspect ratio"} <Info className="size-3.5 text-stone-400" />
+                          <div className="mb-2 flex items-center gap-1.5 text-sm font-medium text-foreground">
+                            {"aspect ratio"} <Info className="size-3.5 text-muted-foreground" />
                           </div>
                           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                             {aspectOptions.map((option) => {
@@ -459,9 +459,9 @@ export function ImageComposer({
                                   type="button"
                                   disabled={disabled}
                                   className={cn(
-                                    "flex h-[64px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-stone-200 bg-white text-sm text-stone-800 transition hover:border-stone-300 hover:bg-stone-50",
-                                    active && "border-stone-950",
-                                    disabled && "cursor-not-allowed border-stone-100 bg-stone-50 text-stone-300 hover:border-stone-100 hover:bg-stone-50",
+                                    "flex h-[64px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card text-sm text-foreground transition hover:border-border hover:bg-muted",
+                                    active && "border-border",
+                                    disabled && "cursor-not-allowed border-border bg-muted text-muted-foreground hover:border-border hover:bg-muted",
                                   )}
                                   onClick={() => {
                                     if (disabled) {
@@ -486,8 +486,8 @@ export function ImageComposer({
                             })}
                           </div>
                         </div>
-                        <div className="border-t border-stone-100 pt-3">
-                          <div className="mb-2 text-sm font-medium text-stone-900">{"Generate quantity"}</div>
+                        <div className="border-t border-border pt-3">
+                          <div className="mb-2 text-sm font-medium text-foreground">{"Generate quantity"}</div>
                           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                             {countOptions.map((option) => {
                               const active = imageCount === option;
@@ -496,8 +496,8 @@ export function ImageComposer({
                                   key={option}
                                   type="button"
                                   className={cn(
-                                    "h-9 cursor-pointer rounded-full border border-stone-200 bg-white text-sm text-stone-800 transition hover:border-stone-300 hover:bg-stone-50",
-                                    active && "border-stone-950 bg-white font-medium text-stone-950",
+                                    "h-9 cursor-pointer rounded-full border border-border bg-card text-sm text-foreground transition hover:border-border hover:bg-muted",
+                                    active && "border-border bg-card font-medium text-foreground",
                                   )}
                                   onClick={() => onImageCountChange(option)}
                                 >
@@ -513,7 +513,7 @@ export function ImageComposer({
                               step="1"
                               value={imageCount}
                               onChange={(event) => onImageCountChange(event.target.value)}
-                              className="h-9 rounded-full border-stone-200 bg-white px-3 text-center text-sm font-medium text-stone-800 shadow-none focus-visible:ring-0"
+                              className="h-9 rounded-full border-border bg-card px-3 text-center text-sm font-medium text-foreground shadow-none focus-visible:ring-0"
                             />
                           </div>
                         </div>
@@ -527,7 +527,7 @@ export function ImageComposer({
                   type="button"
                   onClick={() => void onSubmit()}
                   disabled={!prompt.trim()}
-                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-stone-950 text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-300 sm:size-11"
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-muted sm:size-11"
                   aria-label={referenceImages.length > 0 ? "Edit picture" : "Generate pictures"}
                 >
                   <ArrowUp className="size-3.5 sm:size-4" />

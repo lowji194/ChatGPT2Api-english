@@ -382,16 +382,16 @@ export function Sub2APIConnections() {
 
   return (
     <>
-      <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
+      <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
         <CardContent className="space-y-6 p-6">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-stone-100">
-                <ServerCog className="size-5 text-stone-600" />
+              <div className="flex size-10 items-center justify-center rounded-xl bg-muted">
+                <ServerCog className="size-5 text-foreground/80" />
               </div>
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">{"Sub2API connection management"}</h2>
-                <p className="text-sm text-stone-500">
+                <p className="text-sm text-muted-foreground">
                   {"After configuring the Sub2API server, you can query the OpenAI OAuth accounts and import the local account pool in batches."}
                 </p>
               </div>
@@ -399,7 +399,7 @@ export function Sub2APIConnections() {
             <div className="flex items-center gap-2">
               {servers.length > 0 ? <Badge className="rounded-md px-2.5 py-1">{servers.length} {"connections"}</Badge> : null}
               <Button
-                className="h-9 rounded-xl bg-stone-950 px-4 text-white hover:bg-stone-800"
+                className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800"
                 onClick={openAddDialog}
               >
                 <Plus className="size-4" />
@@ -410,14 +410,14 @@ export function Sub2APIConnections() {
 
           {isLoading ? (
             <div className="flex items-center justify-center py-10">
-              <LoaderCircle className="size-5 animate-spin text-stone-400" />
+              <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
             </div>
           ) : servers.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-stone-50 px-6 py-10 text-center">
-              <ServerCog className="size-8 text-stone-300" />
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted px-6 py-10 text-center">
+              <ServerCog className="size-8 text-muted-foreground" />
               <div className="space-y-1">
-                <p className="text-sm font-medium text-stone-600">{"No Sub2API connection yet"}</p>
-                <p className="text-sm text-stone-400">{"Click \"Add Connection\" to save your Sub2API information."}</p>
+                <p className="text-sm font-medium text-foreground/80">{"No Sub2API connection yet"}</p>
+                <p className="text-sm text-muted-foreground">{"Click \"Add Connection\" to save your Sub2API information."}</p>
               </div>
             </div>
           ) : (
@@ -428,12 +428,12 @@ export function Sub2APIConnections() {
                 return (
                   <div
                     key={server.id}
-                    className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3"
+                    className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-stone-800">{server.name || server.base_url}</div>
-                        <div className="truncate text-xs text-stone-400">
+                        <div className="text-sm font-medium text-foreground">{server.name || server.base_url}</div>
+                        <div className="truncate text-xs text-muted-foreground">
                           {server.base_url}
                           {server.email ? ` · ${server.email}` : server.has_api_key ? " · API Key" : ""}
                           {server.group_id ? `· Group ${server.group_id}` : "· All groups"}
@@ -442,7 +442,7 @@ export function Sub2APIConnections() {
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          className="rounded-lg p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700"
+                          className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground/80"
                           onClick={() => openEditDialog(server)}
                           disabled={isBusy}
                           title="edit"
@@ -451,7 +451,7 @@ export function Sub2APIConnections() {
                         </button>
                         <button
                           type="button"
-                          className="rounded-lg p-2 text-stone-400 transition hover:bg-rose-50 hover:text-rose-500"
+                          className="rounded-lg p-2 text-muted-foreground transition hover:bg-rose-50 hover:text-rose-500"
                           onClick={() => void handleDelete(server)}
                           disabled={isBusy}
                           title="delete"
@@ -468,7 +468,7 @@ export function Sub2APIConnections() {
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
-                        className="h-8 rounded-lg border-stone-200 bg-white px-3 text-xs text-stone-600"
+                        className="h-8 rounded-lg border-border bg-card px-3 text-xs text-foreground/80"
                         onClick={() => void handleBrowseAccounts(server)}
                         disabled={isBusy}
                       >
@@ -482,21 +482,21 @@ export function Sub2APIConnections() {
                     </div>
 
                     {importJob ? (
-                      <div className="space-y-2 rounded-xl bg-stone-50 px-3 py-3">
-                        <div className="text-xs font-medium tracking-[0.16em] text-stone-400 uppercase">{"Import tasks"}</div>
+                      <div className="space-y-2 rounded-xl bg-muted px-3 py-3">
+                        <div className="text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase">{"Import tasks"}</div>
                         {(() => {
                           const progress =
                             importJob.total > 0
                               ? Math.round((importJob.completed / importJob.total) * 100)
                               : 0;
                           return (
-                            <div className="rounded-lg border border-stone-200 bg-white px-3 py-3">
+                            <div className="rounded-lg border border-border bg-card px-3 py-3">
                               <div className="flex items-center justify-between gap-3">
                                 <div className="min-w-0">
-                                  <div className="text-sm font-medium text-stone-700">
+                                  <div className="text-sm font-medium text-foreground/80">
                                     {"state"} {importJob.status}{", processed"} {importJob.completed}/{importJob.total}
                                   </div>
-                                  <div className="truncate text-xs text-stone-400">
+                                  <div className="truncate text-xs text-muted-foreground">
                                     {"Task"} {importJob.job_id.slice(0, 8)} · {importJob.created_at}
                                   </div>
                                 </div>
@@ -513,13 +513,13 @@ export function Sub2APIConnections() {
                                   {progress}%
                                 </Badge>
                               </div>
-                              <div className="mt-3 h-2 overflow-hidden rounded-full bg-stone-200">
+                              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
                                 <div
-                                  className="h-full rounded-full bg-stone-900 transition-all"
+                                  className="h-full rounded-full bg-slate-900 transition-all"
                                   style={{ width: `${progress}%` }}
                                 />
                               </div>
-                              <div className="mt-2 flex flex-wrap gap-2 text-xs text-stone-500">
+                              <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
                                 <span>{"New"} {importJob.added}</span>
                                 <span>{"jump over"} {importJob.skipped}</span>
                                 <span>{"refresh"} {importJob.refreshed}</span>
@@ -536,8 +536,8 @@ export function Sub2APIConnections() {
             </div>
           )}
 
-          <div className="rounded-xl bg-stone-50 px-4 py-3 text-sm leading-6 text-stone-500">
-            <p className="font-medium text-stone-600">{"Instructions for use"}</p>
+          <div className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
+            <p className="font-medium text-foreground/80">{"Instructions for use"}</p>
             <ul className="mt-1 list-inside list-disc space-y-0.5">
               <li>{"Enter the Sub2API address and administrator account (or Admin API Key) and save as a connection."}</li>
               <li>{"Clicking \"Sync\" on a connection will pull a list of accounts with platform=openai and type=oauth."}</li>
@@ -558,16 +558,16 @@ export function Sub2APIConnections() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-stone-700">{"name (optional)"}</label>
+              <label className="text-sm font-medium text-foreground/80">{"name (optional)"}</label>
               <Input
                 value={formName}
                 onChange={(event) => setFormName(event.target.value)}
                 placeholder="For example: self-built sub2api"
-                className="h-11 rounded-xl border-stone-200 bg-white"
+                className="h-11 rounded-xl border-border bg-card"
               />
             </div>
             <div className="space-y-2">
-              <label className="flex items-center gap-1.5 text-sm font-medium text-stone-700">
+              <label className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
                 <Link2 className="size-3.5" />
                 {"Sub2API address"}
               </label>
@@ -575,13 +575,13 @@ export function Sub2APIConnections() {
                 value={formBaseUrl}
                 onChange={(event) => setFormBaseUrl(event.target.value)}
                 placeholder="http://your-sub2api-host:8080"
-                className="h-11 rounded-xl border-stone-200 bg-white"
+                className="h-11 rounded-xl border-border bg-card"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-stone-700">{"Authentication method"}</label>
+              <label className="text-sm font-medium text-foreground/80">{"Authentication method"}</label>
               <Select value={authMode} onValueChange={(value) => setAuthMode(value as AuthMode)}>
-                <SelectTrigger className="h-11 rounded-xl border-stone-200 bg-white">
+                <SelectTrigger className="h-11 rounded-xl border-border bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -593,7 +593,7 @@ export function Sub2APIConnections() {
             {authMode === "password" ? (
               <>
                 <div className="space-y-2">
-                  <label className="flex items-center gap-1.5 text-sm font-medium text-stone-700">
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
                     <Mail className="size-3.5" />
                     {"Administrator email"}
                   </label>
@@ -601,11 +601,11 @@ export function Sub2APIConnections() {
                     value={formEmail}
                     onChange={(event) => setFormEmail(event.target.value)}
                     placeholder="admin@example.com"
-                    className="h-11 rounded-xl border-stone-200 bg-white"
+                    className="h-11 rounded-xl border-border bg-card"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="flex items-center gap-1.5 text-sm font-medium text-stone-700">
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
                     <Unplug className="size-3.5" />
                     {"Administrator password"}
                   </label>
@@ -615,11 +615,11 @@ export function Sub2APIConnections() {
                       value={formPassword}
                       onChange={(event) => setFormPassword(event.target.value)}
                       placeholder={editingServer ? "Leave blank to not change the password" : "Administrator password"}
-                      className="h-11 rounded-xl border-stone-200 bg-white pr-10"
+                      className="h-11 rounded-xl border-border bg-card pr-10"
                     />
                     <button
                       type="button"
-                      className="absolute top-1/2 right-3 -translate-y-1/2 text-stone-400 transition hover:text-stone-600"
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition hover:text-foreground/80"
                       onClick={() => setShowSecret((prev) => !prev)}
                     >
                       {showSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -629,7 +629,7 @@ export function Sub2APIConnections() {
               </>
             ) : (
               <div className="space-y-2">
-                <label className="flex items-center gap-1.5 text-sm font-medium text-stone-700">
+                <label className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
                   <Unplug className="size-3.5" />
                   Admin API Key
                 </label>
@@ -639,11 +639,11 @@ export function Sub2APIConnections() {
                     value={formApiKey}
                     onChange={(event) => setFormApiKey(event.target.value)}
                     placeholder={editingServer ? "Leave blank to not modify the key" : "Sub2API Admin API Key"}
-                    className="h-11 rounded-xl border-stone-200 bg-white pr-10"
+                    className="h-11 rounded-xl border-border bg-card pr-10"
                   />
                   <button
                     type="button"
-                    className="absolute top-1/2 right-3 -translate-y-1/2 text-stone-400 transition hover:text-stone-600"
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition hover:text-foreground/80"
                     onClick={() => setShowSecret((prev) => !prev)}
                   >
                     {showSecret ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -652,13 +652,13 @@ export function Sub2APIConnections() {
               </div>
             )}
             <div className="space-y-2">
-              <label className="flex items-center gap-1.5 text-sm font-medium text-stone-700">
+              <label className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
                 <Layers className="size-3.5" />
                 {"Group (optional)"}
               </label>
               {remoteGroups && remoteGroups.length > 0 ? (
                 <Select value={formGroupId || "__all__"} onValueChange={(value) => setFormGroupId(value === "__all__" ? "" : value)}>
-                  <SelectTrigger className="h-11 rounded-xl border-stone-200 bg-white">
+                  <SelectTrigger className="h-11 rounded-xl border-border bg-card">
                     <SelectValue placeholder="Select group" />
                   </SelectTrigger>
                   <SelectContent>
@@ -680,15 +680,15 @@ export function Sub2APIConnections() {
                   value={formGroupId}
                   onChange={(event) => setFormGroupId(event.target.value)}
                   placeholder="Leave blank to synchronize all groups; or fill in the group ID / ungrouped"
-                  className="h-11 rounded-xl border-stone-200 bg-white"
+                  className="h-11 rounded-xl border-border bg-card"
                 />
               )}
               {editingServer ? (
-                <div className="flex items-center justify-between gap-2 text-xs text-stone-500">
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>{"Group ID will be used to filter during synchronization. Leave blank = synchronize all OpenAI OAuth accounts."}</span>
                   <Button
                     variant="outline"
-                    className="h-8 rounded-lg border-stone-200 bg-white px-2 text-xs text-stone-600"
+                    className="h-8 rounded-lg border-border bg-card px-2 text-xs text-foreground/80"
                     onClick={() => void handleFetchGroups()}
                     disabled={isLoadingGroups}
                   >
@@ -701,7 +701,7 @@ export function Sub2APIConnections() {
                   </Button>
                 </div>
               ) : (
-                <div className="text-xs text-stone-500">
+                <div className="text-xs text-muted-foreground">
                   {"After adding the connection, you can click \"Pull Group\" in the editing dialog box to select a specific group."}
                 </div>
               )}
@@ -710,14 +710,14 @@ export function Sub2APIConnections() {
           <DialogFooter className="pt-2">
             <Button
               variant="secondary"
-              className="h-10 rounded-xl bg-stone-100 px-5 text-stone-700 hover:bg-stone-200"
+              className="h-10 rounded-xl bg-muted px-5 text-foreground/80 hover:bg-muted"
               onClick={() => setDialogOpen(false)}
               disabled={isSaving}
             >
               {"Cancel"}
             </Button>
             <Button
-              className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+              className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
               onClick={() => void handleSave()}
               disabled={isSaving}
             >
@@ -739,7 +739,7 @@ export function Sub2APIConnections() {
 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative min-w-[260px]">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={accountQuery}
                 onChange={(event) => {
@@ -747,7 +747,7 @@ export function Sub2APIConnections() {
                   setAccountPage(1);
                 }}
                 placeholder="Search email, plan or name"
-                className="h-10 rounded-xl border-stone-200 bg-white pl-10"
+                className="h-10 rounded-xl border-border bg-card pl-10"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -758,7 +758,7 @@ export function Sub2APIConnections() {
                   setAccountPage(1);
                 }}
               >
-                <SelectTrigger className="h-10 w-[120px] rounded-xl border-stone-200 bg-white">
+                <SelectTrigger className="h-10 w-[120px] rounded-xl border-border bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -771,7 +771,7 @@ export function Sub2APIConnections() {
               </Select>
               <Button
                 variant="outline"
-                className="h-10 rounded-xl border-stone-200 bg-white px-4 text-stone-700"
+                className="h-10 rounded-xl border-border bg-card px-4 text-foreground/80"
                 onClick={() => handleToggleSelectAllFiltered(!allFilteredSelected)}
               >
                 {allFilteredSelected ? "Deselect all" : "Select all filter results"}
@@ -779,8 +779,8 @@ export function Sub2APIConnections() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-stone-200">
-            <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3 text-sm text-stone-500">
+          <div className="rounded-xl border border-border">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3 text-sm text-muted-foreground">
               <div className="flex items-center gap-3">
                 <Checkbox
                   checked={allFilteredSelected}
@@ -792,13 +792,13 @@ export function Sub2APIConnections() {
             </div>
             <div className="max-h-[420px] overflow-auto">
               {pagedAccounts.length === 0 ? (
-                <div className="flex items-center justify-center py-12 text-sm text-stone-400">{"No matching account"}</div>
+                <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">{"No matching account"}</div>
               ) : (
-                <div className="divide-y divide-stone-100">
+                <div className="divide-y divide-slate-100">
                   {pagedAccounts.map((item) => (
                     <label
                       key={item.id}
-                      className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-stone-50"
+                      className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-muted"
                     >
                       <Checkbox
                         checked={selectedIds.includes(item.id)}
@@ -806,11 +806,11 @@ export function Sub2APIConnections() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-medium text-stone-700">
+                          <span className="truncate text-sm font-medium text-foreground/80">
                             {item.email || item.name || item.id}
                           </span>
                           {item.plan_type ? (
-                            <Badge className="rounded-md bg-stone-100 text-stone-600">{item.plan_type}</Badge>
+                            <Badge className="rounded-md bg-muted text-foreground/80">{item.plan_type}</Badge>
                           ) : null}
                           {item.status ? (
                             <Badge
@@ -821,7 +821,7 @@ export function Sub2APIConnections() {
                             </Badge>
                           ) : null}
                         </div>
-                        <div className="truncate text-xs text-stone-400">
+                        <div className="truncate text-xs text-muted-foreground">
                           id {item.id}
                           {item.expires_at ? `· Expired ${item.expires_at}` : ""}
                         </div>
@@ -833,7 +833,7 @@ export function Sub2APIConnections() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-sm text-stone-500">
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
             <span>
               {"No."} {filteredAccounts.length === 0 ? 0 : (safeAccountPage - 1) * currentPageSize + 1} -{" "}
               {Math.min(safeAccountPage * currentPageSize, filteredAccounts.length)} {"Articles, total"} {filteredAccounts.length} {"strip"}
@@ -841,7 +841,7 @@ export function Sub2APIConnections() {
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
-                className="h-9 rounded-xl border-stone-200 bg-white px-3"
+                className="h-9 rounded-xl border-border bg-card px-3"
                 onClick={() => setAccountPage((prev) => Math.max(1, prev - 1))}
                 disabled={safeAccountPage <= 1}
               >
@@ -852,7 +852,7 @@ export function Sub2APIConnections() {
               </span>
               <Button
                 variant="outline"
-                className="h-9 rounded-xl border-stone-200 bg-white px-3"
+                className="h-9 rounded-xl border-border bg-card px-3"
                 onClick={() => setAccountPage((prev) => Math.min(accountPageCount, prev + 1))}
                 disabled={safeAccountPage >= accountPageCount}
               >
@@ -864,14 +864,14 @@ export function Sub2APIConnections() {
           <DialogFooter className="pt-2">
             <Button
               variant="secondary"
-              className="h-10 rounded-xl bg-stone-100 px-5 text-stone-700 hover:bg-stone-200"
+              className="h-10 rounded-xl bg-muted px-5 text-foreground/80 hover:bg-muted"
               onClick={() => setBrowserOpen(false)}
               disabled={isStartingImport}
             >
               {"Cancel"}
             </Button>
             <Button
-              className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+              className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
               onClick={() => void handleStartImport()}
               disabled={isStartingImport || selectedIds.length === 0}
             >

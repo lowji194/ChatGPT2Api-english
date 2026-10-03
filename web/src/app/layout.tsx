@@ -30,11 +30,13 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         <Toaster position="top-center" richColors offset={48} />
-        <main className="app-canvas min-h-screen overflow-x-hidden text-slate-950 dark:text-slate-100">
-          <div className="mx-auto flex min-h-screen w-full max-w-[1920px] flex-col lg:flex-row">
+        <main className="app-canvas min-h-screen overflow-x-hidden">
+          <div className="flex min-h-screen w-full flex-col lg:flex-row">
             <TopNav />
-            <div className="flex min-w-0 flex-1 flex-col gap-5 px-4 py-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:px-6 sm:py-7 lg:px-8 xl:px-10">
-              {children}
+            <div className="min-w-0 flex-1">
+              <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:px-5 lg:px-6 lg:py-5 xl:px-8">
+                {children}
+              </div>
             </div>
           </div>
         </main>

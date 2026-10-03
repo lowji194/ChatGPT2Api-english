@@ -48,13 +48,12 @@ function buildThirdPartyHref(appUrl: string, baseUrl: string, apiKey: string) {
 function Brand() {
   return (
     <Link href="/image" className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none">
-      <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 text-white shadow-[0_10px_28px_-12px_rgba(99,102,241,0.9)]">
+      <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary text-primary-foreground shadow-sm">
         <Bot className="size-5" aria-hidden="true" />
-        <span className="absolute inset-x-2 top-0 h-px bg-white/70" />
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-bold tracking-tight text-slate-950 dark:text-white">GPT Console</span>
-        <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">AI gateway workspace</span>
+        <span className="block truncate text-sm font-semibold tracking-tight text-foreground">GPT Console</span>
+        <span className="block truncate text-xs text-muted-foreground">AI gateway</span>
       </span>
     </Link>
   );
@@ -68,43 +67,43 @@ function Navigation({ items, pathname, canvasEnabled, onCanvasOpen, mobile = fal
   mobile?: boolean;
 }) {
   return (
-    <nav aria-label="Primary navigation" className="space-y-1.5">
+    <nav aria-label="Primary navigation" className="space-y-1">
       {items.map((item) => {
         const active = pathname === item.href || (item.href !== "/image" && pathname.startsWith(`${item.href}/`));
         const Icon = item.icon;
         const link = (
           <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(
-            "group flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/70",
+            "group flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30",
             active
-              ? "bg-indigo-50 text-indigo-700 shadow-[inset_0_0_0_1px_rgba(99,102,241,0.10)] dark:bg-indigo-500/12 dark:text-indigo-300"
-              : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white",
+              ? "bg-sidebar-accent text-sidebar-accent-foreground"
+              : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
           )}>
             <span className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+              "flex size-8 shrink-0 items-center justify-center rounded-md transition-colors",
               active
-                ? "bg-white text-indigo-600 shadow-sm dark:bg-indigo-400/15 dark:text-indigo-300"
-                : "bg-slate-100/80 text-slate-500 group-hover:bg-white group-hover:text-slate-800 dark:bg-white/[0.05] dark:text-slate-500 dark:group-hover:text-slate-200",
+                ? "bg-card text-primary shadow-sm"
+                : "bg-muted text-muted-foreground group-hover:text-foreground",
             )}>
               <Icon className="size-[18px]" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{item.label}</span>
-              <span className="block truncate text-[11px] font-normal text-slate-400 dark:text-slate-500">{item.description}</span>
+              <span className="block truncate text-xs font-normal text-muted-foreground">{item.description}</span>
             </span>
-            {active ? <span className="size-1.5 rounded-full bg-indigo-500" aria-hidden="true" /> : null}
+            {active ? <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" /> : null}
           </Link>
         );
         return mobile ? <SheetClose asChild key={item.href}>{link}</SheetClose> : <div key={item.href}>{link}</div>;
       })}
 
       {canvasEnabled ? (
-        <button type="button" onClick={onCanvasOpen} className="group flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm text-slate-600 transition-colors hover:bg-slate-100/80 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/70 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100/80 text-slate-500 group-hover:bg-white dark:bg-white/[0.05] dark:text-slate-500">
+        <button type="button" onClick={onCanvasOpen} className="group flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground group-hover:text-foreground">
             <ExternalLink className="size-[18px]" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">Infinite canvas</span>
-            <span className="block truncate text-[11px] text-slate-400 dark:text-slate-500">Open connected app</span>
+            <span className="block truncate text-xs">Open connected app</span>
           </span>
         </button>
       ) : null}
@@ -161,8 +160,8 @@ export function TopNav() {
   if (session === undefined) {
     return (
       <>
-        <div className="h-16 shrink-0 border-b border-slate-200/70 bg-white/70 backdrop-blur lg:hidden dark:border-white/10 dark:bg-slate-950/70" />
-        <aside className="hidden w-[272px] shrink-0 border-r border-slate-200/70 bg-white/70 lg:block dark:border-white/10 dark:bg-slate-950/60" />
+        <div className="h-14 shrink-0 border-b border-border bg-card lg:hidden" />
+        <aside className="hidden w-60 shrink-0 border-r border-border bg-sidebar lg:block" />
       </>
     );
   }
@@ -187,24 +186,24 @@ export function TopNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-xl sm:px-6 lg:hidden dark:border-white/10 dark:bg-slate-950/80">
+      <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur sm:px-5 lg:hidden">
         <Brand />
         <div className="flex items-center gap-1.5">
           <HeaderActions showGithubText={false} />
           <Sheet>
-            <SheetTrigger className="inline-flex size-11 cursor-pointer items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/70 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white">
+            <SheetTrigger className="inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30">
               <Menu className="size-5" aria-hidden="true" /><span className="sr-only">Open navigation</span>
             </SheetTrigger>
-            <SheetContent side="left" className="flex w-[min(88vw,340px)] flex-col border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-950">
+            <SheetContent side="left" className="flex w-[min(88vw,320px)] flex-col border-border bg-sidebar p-3">
               <SheetHeader className="px-1 pt-1 text-left"><SheetTitle><Brand /></SheetTitle></SheetHeader>
-              <div className="mt-6 flex-1 overflow-y-auto">
+              <div className="mt-5 flex-1 overflow-y-auto">
                 <Navigation items={navItems} pathname={pathname} canvasEnabled={Boolean(canvasHref)} onCanvasOpen={handleCanvasOpen} mobile />
               </div>
-              <SheetFooter className="border-t border-slate-200 pt-4 dark:border-white/10">
-                <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3 dark:bg-white/[0.04]">
-                  <span className="flex size-9 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"><ShieldCheck className="size-[18px]" aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{displayName}</span><span className="block text-xs text-slate-500">{roleLabel}</span></span>
-                  <button type="button" onClick={() => void handleLogout()} className="flex size-10 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-rose-600 dark:hover:bg-white/10" aria-label="Sign out"><LogOut className="size-4" /></button>
+              <SheetFooter className="border-t border-border pt-3">
+                <div className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2.5">
+                  <span className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary"><ShieldCheck className="size-4" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{displayName}</span><span className="block text-xs text-muted-foreground">{roleLabel}</span></span>
+                  <button type="button" onClick={() => void handleLogout()} className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-card hover:text-destructive" aria-label="Sign out"><LogOut className="size-4" /></button>
                 </div>
               </SheetFooter>
             </SheetContent>
@@ -212,24 +211,24 @@ export function TopNav() {
         </div>
       </header>
 
-      <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-slate-200/70 bg-white/72 px-4 py-5 backdrop-blur-xl lg:flex dark:border-white/10 dark:bg-slate-950/62">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-sidebar px-3 py-4 lg:flex">
         <div className="px-2"><Brand /></div>
-        <div className="mt-8 flex-1 overflow-y-auto">
-          <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.18em] text-slate-400 uppercase dark:text-slate-500">Workspace</p>
+        <div className="mt-6 flex-1 overflow-y-auto">
+          <p className="mb-2 px-2.5 text-xs font-semibold text-muted-foreground">Workspace</p>
           <Navigation items={navItems} pathname={pathname} canvasEnabled={Boolean(canvasHref)} onCanvasOpen={handleCanvasOpen} />
         </div>
-        <div className="space-y-3 border-t border-slate-200/80 pt-4 dark:border-white/10">
+        <div className="space-y-2.5 border-t border-border pt-3">
           <div className="flex items-center justify-between px-2">
-            <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-emerald-500" /></span>
               System operational
             </span>
             <HeaderActions showGithubText={false} />
           </div>
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200/70 bg-white/80 px-3 py-3 shadow-sm dark:border-white/10 dark:bg-white/[0.04]">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"><ShieldCheck className="size-[18px]" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{displayName}</span><span className="block text-[11px] text-slate-500 dark:text-slate-400">{roleLabel}</span></span>
-            <button type="button" onClick={() => void handleLogout()} className="flex size-10 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 dark:hover:bg-rose-500/10" aria-label="Sign out"><LogOut className="size-4" aria-hidden="true" /></button>
+          <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-2.5 py-2.5 shadow-sm">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><ShieldCheck className="size-4" aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-foreground">{displayName}</span><span className="block text-xs text-muted-foreground">{roleLabel}</span></span>
+            <button type="button" onClick={() => void handleLogout()} className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-destructive/20" aria-label="Sign out"><LogOut className="size-4" aria-hidden="true" /></button>
           </div>
         </div>
       </aside>
@@ -241,8 +240,8 @@ export function TopNav() {
             <DialogDescription className="text-sm leading-6">Your current API endpoint and access key will be included in the link so the connected application can configure itself automatically.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <div className="text-xs font-semibold text-slate-500">Destination</div>
-            <div className="max-h-28 overflow-auto break-all rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs leading-5 text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">{canvasDisplayHref}</div>
+            <div className="text-xs font-semibold text-muted-foreground">Destination</div>
+            <div className="max-h-28 overflow-auto break-all rounded-lg border border-border bg-muted px-3 py-2 font-mono text-xs leading-5 text-foreground">{canvasDisplayHref}</div>
           </div>
           <DialogFooter className="pt-2">
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>

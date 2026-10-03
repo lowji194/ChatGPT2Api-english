@@ -47,16 +47,16 @@ export function ProxySettingsCard() {
   };
 
   return (
-    <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
+    <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
       <CardContent className="space-y-6 p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-stone-100">
-              <Link2 className="size-5 text-stone-600" />
+            <div className="flex size-10 items-center justify-center rounded-xl bg-muted">
+              <Link2 className="size-5 text-foreground/80" />
             </div>
             <div>
               <h2 className="text-lg font-semibold tracking-tight">Global proxy</h2>
-              <p className="text-sm text-stone-500">{"Configure a unified proxy for outbound requests in the system, which will take effect immediately after saving."}</p>
+              <p className="text-sm text-muted-foreground">{"Configure a unified proxy for outbound requests in the system, which will take effect immediately after saving."}</p>
             </div>
           </div>
           <Badge variant={proxy.trim() ? "success" : "secondary"} className="w-fit rounded-md px-2.5 py-1">
@@ -66,12 +66,12 @@ export function ProxySettingsCard() {
 
         {isLoadingConfig ? (
           <div className="flex items-center justify-center py-10">
-            <LoaderCircle className="size-5 animate-spin text-stone-400" />
+            <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
           </div>
         ) : (
           <>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-stone-700">{"proxy address"}</label>
+              <label className="text-sm font-medium text-foreground/80">{"proxy address"}</label>
               <Input
                 value={proxy}
                 onChange={(event) => {
@@ -79,9 +79,9 @@ export function ProxySettingsCard() {
                   setTestResult(null);
                 }}
                 placeholder="http://user:pass@127.0.0.1:7890"
-                className="h-11 rounded-xl border-stone-200 bg-white"
+                className="h-11 rounded-xl border-border bg-card"
               />
-              <p className="text-sm text-stone-500">
+              <p className="text-sm text-muted-foreground">
                 {"Leave blank to not use a proxy. Please fill in the complete address, such as `http://127.0.0.1:7890`, `http://username:password@127.0.0.1:7890` or `socks5://127.0.0.1:7890`."}
               </p>
             </div>
@@ -103,7 +103,7 @@ export function ProxySettingsCard() {
             <div className="flex justify-end gap-2">
               <Button
                 variant="outline"
-                className="h-10 rounded-xl border-stone-200 bg-white px-5 text-stone-700"
+                className="h-10 rounded-xl border-border bg-card px-5 text-foreground/80"
                 onClick={() => void handleTest()}
                 disabled={isTesting || isLoadingConfig}
               >
@@ -111,12 +111,12 @@ export function ProxySettingsCard() {
                 Test proxy
               </Button>
               <Button
-                className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+                className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
                 onClick={() => void saveConfig()}
                 disabled={isSavingConfig}
               >
                 {isSavingConfig ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-                {"Save configuration"}
+                Save
               </Button>
             </div>
           </>

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -92,12 +93,12 @@ const statusMeta: Record<
 };
 
 const metricCards = [
-  { key: "total", label: "Total number of accounts", color: "text-stone-900", icon: UserRound },
-  { key: "active", label: "Normal account", color: "text-emerald-600", icon: CheckCircle2 },
-  { key: "limited", label: "Current limited account", color: "text-orange-500", icon: CircleAlert },
-  { key: "abnormal", label: "Abnormal account", color: "text-rose-500", icon: CircleOff },
-  { key: "disabled", label: "Disable account", color: "text-stone-500", icon: Ban },
-  { key: "quota", label: "remaining balance", color: "text-blue-500", icon: RefreshCw },
+  { key: "total", label: "Total", color: "text-foreground", icon: UserRound },
+  { key: "active", label: "Active", color: "text-emerald-600", icon: CheckCircle2 },
+  { key: "limited", label: "Rate limited", color: "text-orange-500", icon: CircleAlert },
+  { key: "abnormal", label: "Errors", color: "text-rose-500", icon: CircleOff },
+  { key: "disabled", label: "Disabled", color: "text-muted-foreground", icon: Ban },
+  { key: "quota", label: "Credits", color: "text-blue-500", icon: RefreshCw },
 ] as const;
 
 function formatCompact(value: number) {
@@ -714,31 +715,29 @@ function AccountsPageContent() {
 
   return (
     <>
-      <section className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="space-y-1.5">
-          <div className="text-xs font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-300">Infrastructure</div>
-          <h1 className="text-2xl font-bold tracking-[-0.025em] text-slate-950 sm:text-3xl dark:text-white">Account pool</h1>
-          <p className="max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">Monitor availability, quotas, and routing for every connected ChatGPT account.</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        eyebrow="Infrastructure"
+        title="Account pool"
+        description="Accounts, quotas, and routing."
+        actions={
+          <>
           <Button
             variant="outline"
-            className="h-10 rounded-xl border-stone-200 bg-white/80 px-4 text-stone-700 hover:bg-white"
+            className="h-10 rounded-xl border-border bg-card/80 px-4 text-foreground/80 hover:bg-card"
             onClick={() => void loadAccounts()}
             disabled={isLoading || isRefreshing || isDeleting}
           >
             <RefreshCw className={cn("size-4", isLoading ? "animate-spin" : "")} />
-            Refresh
+            Reload
           </Button>
           <Button
             variant="outline"
-            className="h-10 rounded-xl border-stone-200 bg-white/80 px-4 text-stone-700 hover:bg-white"
+            className="h-10 rounded-xl border-border bg-card/80 px-4 text-foreground/80 hover:bg-card"
             onClick={() => void handleRefreshAccounts(accounts.map((item) => item.access_token))}
             disabled={isLoading || isRefreshing || isDeleting || accounts.length === 0}
           >
             <RefreshCw className={cn("size-4", isRefreshing ? "animate-spin" : "")} />
-            Sync all accounts
+            Sync all
           </Button>
           <AccountImportDialog
             disabled={isLoading || isRefreshing || isDeleting}
@@ -750,30 +749,31 @@ function AccountsPageContent() {
           />
           <Button
             variant="outline"
-            className="h-10 rounded-xl border-stone-200 bg-white/80 px-4 text-stone-700 hover:bg-white"
+            className="h-10 rounded-xl border-border bg-card/80 px-4 text-foreground/80 hover:bg-card"
             onClick={() => downloadTokens(accounts)}
             disabled={accounts.length === 0}
           >
             <Download className="size-4" />
-            Export tokens
+            Export
           </Button>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       {/* 进度条 */}
       {progress.visible && (
-        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white/90 shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card/90 shadow-sm">
           <div className="px-4 py-3">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-stone-600">
+              <span className="text-foreground/80">
                 {progress.message}
-                {progress.email && <span className="ml-1 font-medium text-stone-700">{progress.email}</span>}
+                {progress.email && <span className="ml-1 font-medium text-foreground/80">{progress.email}</span>}
               </span>
-              <span className="font-medium text-stone-700">
+              <span className="font-medium text-foreground/80">
                 {progress.current}/{progress.total}
               </span>
             </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-100">
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300 ease-out"
                 style={{ width: `${progress.total > 0 ? (progress.current / progress.total) * 100 : 0}%` }}
@@ -793,9 +793,9 @@ function AccountsPageContent() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-stone-700">{"state"}</label>
+              <label className="text-sm font-medium text-foreground/80">{"state"}</label>
               <Select value={editStatus} onValueChange={(value) => setEditStatus(value as AccountStatus)}>
-                <SelectTrigger className="h-11 rounded-xl border-stone-200 bg-white">
+                <SelectTrigger className="h-11 rounded-xl border-border bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -810,17 +810,17 @@ function AccountsPageContent() {
               </Select>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-stone-700">Account proxy</label>
+              <label className="text-sm font-medium text-foreground/80">Account proxy</label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   value={editProxy}
                   onChange={(event) => setEditProxy(event.target.value)}
                   placeholder="Leave it blank to use the global proxy, for example http://127.0.0.1:7890"
-                  className="h-11 rounded-xl border-stone-200 bg-white"
+                  className="h-11 rounded-xl border-border bg-card"
                 />
                 <Button
                   variant="outline"
-                  className="h-11 rounded-xl border-stone-200 bg-white px-4 text-stone-700 sm:w-24"
+                  className="h-11 rounded-xl border-border bg-card px-4 text-foreground/80 sm:w-24"
                   onClick={() => void handleTestAccountProxy()}
                   disabled={isTestingProxy}
                 >
@@ -833,14 +833,14 @@ function AccountsPageContent() {
           <DialogFooter className="pt-2">
             <Button
               variant="secondary"
-              className="h-10 rounded-xl bg-stone-100 px-5 text-stone-700 hover:bg-stone-200"
+              className="h-10 rounded-xl bg-muted px-5 text-foreground/80 hover:bg-muted"
               onClick={() => setEditingAccount(null)}
               disabled={isUpdating}
             >
               {"Cancel"}
             </Button>
             <Button
-              className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+              className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
               onClick={() => void handleUpdateAccount()}
               disabled={isUpdating}
             >
@@ -851,19 +851,19 @@ function AccountsPageContent() {
         </DialogContent>
       </Dialog>
 
-      <section className="space-y-3">
-        <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <section className="space-y-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
           {metricCards.map((item) => {
             const Icon = item.icon;
             const value = (refreshSummary ?? summary)[item.key];
             return (
-              <Card key={item.key} className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
-                <CardContent className="p-4">
-                  <div className="mb-4 flex items-start justify-between">
-                    <span className="text-xs font-medium text-stone-400">{item.label}</span>
-                    <Icon className="size-4 text-stone-400" />
+              <Card key={item.key} className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
+                <CardContent className="p-3.5">
+                  <div className="mb-2 flex items-start justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">{item.label}</span>
+                    <Icon className="size-4 text-muted-foreground" />
                   </div>
-                  <div className={cn("text-[1.75rem] font-semibold tracking-tight", item.color)}>
+                  <div className={cn("text-2xl font-semibold tracking-tight", item.color)}>
                     <span className={typeof value === "number" ? "" : "text-[1.1rem]"}>
                       {typeof value === "number" ? formatCompact(value) : value}
                     </span>
@@ -873,11 +873,11 @@ function AccountsPageContent() {
             );
           })}
         </div>
-        <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
-          <CardContent className="p-4">
-            <div className="mb-3 text-sm font-medium text-stone-700">
-              {"Available models of the system"}
-              <span className="ml-1 text-stone-400">({availableModels.length})</span>
+        <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
+          <CardContent className="p-3.5">
+            <div className="mb-2 text-sm font-medium text-foreground/80">
+              Available models
+              <span className="ml-1 text-muted-foreground">({availableModels.length})</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {availableModels.length > 0 ? (
@@ -885,7 +885,7 @@ function AccountsPageContent() {
                   <button
                     key={model.id}
                     type="button"
-                    className="inline-flex cursor-pointer items-center rounded-full border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-50"
+                    className="inline-flex cursor-pointer items-center rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground/80 transition hover:border-border hover:bg-muted"
                     onClick={() => {
                       void navigator.clipboard.writeText(model.id);
                       toast.success("Model name copied");
@@ -902,35 +902,35 @@ function AccountsPageContent() {
                   </button>
                 ))
               ) : isLoadingModels ? (
-                <span className="text-sm text-stone-400">{"Loading model list..."}</span>
+                <span className="text-sm text-muted-foreground">{"Loading model list..."}</span>
               ) : (
-                <span className="text-sm text-stone-400">{"There are currently no available models"}</span>
+                <span className="text-sm text-muted-foreground">No models available</span>
               )}
             </div>
           </CardContent>
         </Card>
       </section>
 
-      <section className="space-y-4">
+      <section className="space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-semibold tracking-tight">{"Account list"}</h2>
-            <Badge variant="secondary" className="rounded-lg bg-stone-200 px-2 py-0.5 text-stone-700">
+            <Badge variant="secondary" className="rounded-lg bg-muted px-2 py-0.5 text-foreground/80">
               {filteredAccounts.length}
             </Badge>
           </div>
 
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
             <div className="relative min-w-[260px]">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
                   setPage(1);
                 }}
-                placeholder="Search mailbox"
-                className="h-10 rounded-xl border-stone-200 bg-white/85 pl-10"
+                placeholder="Search accounts"
+                className="h-10 rounded-xl border-border bg-card/85 pl-10"
               />
             </div>
             <Select
@@ -940,7 +940,7 @@ function AccountsPageContent() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-10 w-full rounded-xl border-stone-200 bg-white/85 lg:w-[150px]">
+              <SelectTrigger className="h-10 w-full rounded-xl border-border bg-card/85 lg:w-[150px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -958,7 +958,7 @@ function AccountsPageContent() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-10 w-full rounded-xl border-stone-200 bg-white/85 lg:w-[150px]">
+              <SelectTrigger className="h-10 w-full rounded-xl border-border bg-card/85 lg:w-[150px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -973,14 +973,14 @@ function AccountsPageContent() {
         </div>
 
         {isLoading && accounts.length === 0 ? (
-          <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
+          <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
             <CardContent className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-              <div className="rounded-xl bg-stone-100 p-3 text-stone-500">
+              <div className="rounded-xl bg-muted p-3 text-muted-foreground">
                 <LoaderCircle className="size-5 animate-spin" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-medium text-stone-700">{"Loading accounts"}</p>
-                <p className="text-sm text-stone-500">{"Sync account list and status from backend."}</p>
+                <p className="text-sm font-medium text-foreground/80">{"Loading accounts"}</p>
+                <p className="text-sm text-muted-foreground">{"Sync account list and status from backend."}</p>
               </div>
             </CardContent>
           </Card>
@@ -988,53 +988,55 @@ function AccountsPageContent() {
 
         <Card
           className={cn(
-            "overflow-hidden rounded-2xl border-white/80 bg-white/90 shadow-sm",
+            "overflow-hidden rounded-2xl border-border/80 bg-card/90 shadow-sm",
             isLoading && accounts.length === 0 ? "hidden" : "",
           )}
         >
           <CardContent className="space-y-0 p-0">
-            <div className="flex flex-col gap-3 border-b border-stone-100 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-2 text-sm text-stone-500">
+            <div className="flex flex-col gap-3 border-b border-border px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <Button
                   variant="ghost"
-                  className="h-8 rounded-lg px-3 text-stone-500 hover:bg-stone-100"
+                  className="h-8 rounded-lg px-3 text-muted-foreground hover:bg-muted"
                   onClick={() => void handleRefreshAccounts(selectedTokens)}
                   disabled={selectedTokens.length === 0 || isRefreshing}
                 >
                   {isRefreshing ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-                  {"Refresh the selected account information and quota"}
+                  Sync selected
                 </Button>
                 <Button
                   variant="ghost"
                   className="h-8 rounded-lg px-3 text-amber-600 hover:bg-amber-50 hover:text-amber-700"
                   onClick={() => void handleReLogin(selectedTokens)}
                   disabled={selectedTokens.length === 0 || isRelogining}
-                  title="Try password login to recover account"
+                  title="Try password login for the selected abnormal accounts"
                 >
                   {isRelogining ? <LoaderCircle className="size-4 animate-spin" /> : <LogIn className="size-4" />}
-                  {"Try to recover the abnormal account"}
+                  Recover
                 </Button>
                 <Button
                   variant="ghost"
                   className="h-8 rounded-lg px-3 text-rose-500 hover:bg-rose-50 hover:text-rose-600"
                   onClick={() => void handleDeleteTokens(abnormalTokens)}
                   disabled={abnormalTokens.length === 0 || isDeleting}
+                  title="Remove all abnormal accounts"
                 >
                   {isDeleting ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-                  {"Remove abnormal account"}
+                  Remove errors
                 </Button>
                 <Button
                   variant="ghost"
                   className="h-8 rounded-lg px-3 text-rose-500 hover:bg-rose-50 hover:text-rose-600"
                   onClick={() => void handleDeleteTokens(selectedTokens)}
                   disabled={selectedTokens.length === 0 || isDeleting}
+                  title="Delete selected accounts"
                 >
                   {isDeleting ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-                  {"Delete selected"}
+                  Delete
                 </Button>
                 {selectedIds.length > 0 ? (
-                  <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600">
-                    {"Selected"} {selectedIds.length} {"item"}
+                  <span className="rounded-lg bg-muted px-2.5 py-1 text-xs font-medium text-foreground/80">
+                    {selectedIds.length} selected
                   </span>
                 ) : null}
               </div>
@@ -1042,7 +1044,7 @@ function AccountsPageContent() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1000px] text-left">
-                <thead className="border-b border-stone-100 text-[11px] text-stone-400 uppercase tracking-[0.18em]">
+                <thead className="border-b border-border text-[11px] text-muted-foreground uppercase tracking-[0.18em]">
                   <tr>
                     <th className="w-12 px-4 py-3">
                       <Checkbox
@@ -1050,18 +1052,18 @@ function AccountsPageContent() {
                         onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
                       />
                     </th>
-                    <th className="w-56 px-4 py-3">token</th>
-                    <th className="w-28 px-4 py-3">{"type"}</th>
-                    <th className="w-24 px-4 py-3">{"source"}</th>
-                    <th className="w-24 px-4 py-3">{"state"}</th>
-                    <th className="w-56 px-4 py-3">{"Account information"}</th>
-                    <th className="w-32 px-4 py-3">{"creation time"}</th>
-                    <th className="w-24 px-4 py-3">{"Quota"}</th>
-                    <th className="w-40 px-4 py-3">{"recovery time"}</th>
-                    <th className="w-18 px-4 py-3">{"On the way"}</th>
-                    <th className="w-18 px-4 py-3">{"success"}</th>
-                    <th className="w-18 px-4 py-3">{"fail"}</th>
-                    <th className="w-24 px-4 py-3">{"operate"}</th>
+                    <th className="w-56 px-4 py-3">Token</th>
+                    <th className="w-28 px-4 py-3">Type</th>
+                    <th className="w-24 px-4 py-3">Source</th>
+                    <th className="w-24 px-4 py-3">Status</th>
+                    <th className="w-56 px-4 py-3">Account</th>
+                    <th className="w-32 px-4 py-3">Created</th>
+                    <th className="w-24 px-4 py-3">Quota</th>
+                    <th className="w-40 px-4 py-3">Resets</th>
+                    <th className="w-18 px-4 py-3">Active</th>
+                    <th className="w-18 px-4 py-3">Success</th>
+                    <th className="w-18 px-4 py-3">Failed</th>
+                    <th className="w-24 px-4 py-3">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1072,7 +1074,7 @@ function AccountsPageContent() {
                     return (
                       <tr
                         key={account.access_token}
-                        className="border-b border-stone-100/80 text-sm text-stone-600 transition-colors hover:bg-stone-50/70"
+                        className="border-b border-border/80 text-sm text-foreground/80 transition-colors hover:bg-muted/70"
                       >
                         <td className="px-4 py-3">
                           <Checkbox
@@ -1088,28 +1090,29 @@ function AccountsPageContent() {
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium tracking-tight text-stone-700">
+                            <span className="font-medium tracking-tight text-foreground/80">
                               {maskToken(account.access_token)}
                             </span>
                             <button
                               type="button"
-                              className="rounded-lg p-1 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700"
+                              className="rounded-lg p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground/80"
                               onClick={() => {
                                 void navigator.clipboard.writeText(account.access_token);
-                                toast.success("token copied");
+                                toast.success("Token copied");
                               }}
+                              aria-label="Copy access token"
                             >
                               <Copy className="size-4" />
                             </button>
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant="secondary" className="rounded-md bg-stone-100 text-stone-700">
+                          <Badge variant="secondary" className="rounded-md bg-muted text-foreground/80">
                             {displayAccountType(account)}
                           </Badge>
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant="outline" className="rounded-md border-stone-200 text-stone-600">
+                          <Badge variant="outline" className="rounded-md border-border text-foreground/80">
                             {displayAccountSource(account)}
                           </Badge>
                         </td>
@@ -1123,16 +1126,16 @@ function AccountsPageContent() {
                           </Badge>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="text-xs leading-5 text-stone-500">{account.email ?? "—"}</div>
+                          <div className="text-xs leading-5 text-muted-foreground">{account.email ?? "—"}</div>
                         </td>
-                        <td className="px-4 py-3 text-xs leading-5 text-stone-500">
+                        <td className="px-4 py-3 text-xs leading-5 text-muted-foreground">
                           {(() => {
                             const raw = (account as any).created_at;
                             if (!raw) return "—";
                             try {
                               const d = new Date(raw + "Z");
                               if (isNaN(d.getTime())) return String(raw).slice(0, 10);
-                              return d.toLocaleDateString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+                              return d.toLocaleDateString("en-GB", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
                             } catch { return String(raw).slice(0, 10); }
                           })()}
                         </td>
@@ -1141,12 +1144,12 @@ function AccountsPageContent() {
                             {formatQuota(account)}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 text-xs leading-5 text-stone-500">
+                        <td className="px-4 py-3 text-xs leading-5 text-muted-foreground">
                           {(() => {
                             const restore = formatRestoreAt(account.restore_at);
                             return (
                               <div className="space-y-0.5">
-                                {restore.relative ? <div className="font-medium text-stone-700">{restore.relative}</div> : null}
+                                {restore.relative ? <div className="font-medium text-foreground/80">{restore.relative}</div> : null}
                                 <div>{restore.absolute}</div>
                               </div>
                             );
@@ -1160,7 +1163,7 @@ function AccountsPageContent() {
                                 className={
                                   inflight > 0
                                     ? "font-semibold text-amber-600"
-                                    : "text-stone-400"
+                                    : "text-muted-foreground"
                                 }
                                 title={
                                   inflight > 0
@@ -1173,13 +1176,13 @@ function AccountsPageContent() {
                             );
                           })()}
                         </td>
-                        <td className="px-4 py-3 text-stone-500">{account.success}</td>
-                        <td className="px-4 py-3 text-stone-500">{account.fail}</td>
+                        <td className="px-4 py-3 text-muted-foreground">{account.success}</td>
+                        <td className="px-4 py-3 text-muted-foreground">{account.fail}</td>
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-1 text-stone-400">
+                          <div className="flex items-center gap-1 text-muted-foreground">
                             <button
                               type="button"
-                              className="rounded-lg p-2 transition hover:bg-stone-100 hover:text-stone-700"
+                              className="rounded-lg p-2 transition hover:bg-muted hover:text-foreground/80"
                               onClick={() => openEditDialog(account)}
                               disabled={isUpdating}
                             >
@@ -1187,7 +1190,7 @@ function AccountsPageContent() {
                             </button>
                             <button
                               type="button"
-                              className="rounded-lg p-2 transition hover:bg-stone-100 hover:text-stone-700"
+                              className="rounded-lg p-2 transition hover:bg-muted hover:text-foreground/80"
                               onClick={() => void handleRefreshAccounts([account.access_token])}
                               disabled={isRefreshing || refreshingTokens.has(account.access_token)}
                             >
@@ -1211,27 +1214,25 @@ function AccountsPageContent() {
 
               {!isLoading && currentRows.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-                  <div className="rounded-xl bg-stone-100 p-3 text-stone-500">
+                  <div className="rounded-xl bg-muted p-3 text-muted-foreground">
                     <Search className="size-5" />
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm font-medium text-stone-700">{"No matching account"}</p>
-                    <p className="text-sm text-stone-500">{"Adjust the filter conditions or search for keywords and try again."}</p>
+                    <p className="text-sm font-medium text-foreground/80">{"No matching account"}</p>
+                    <p className="text-sm text-muted-foreground">{"Adjust the filter conditions or search for keywords and try again."}</p>
                   </div>
                 </div>
               ) : null}
             </div>
 
-            <div className="border-t border-stone-100 px-4 py-4">
+            <div className="border-t border-border px-4 py-3">
               <div className="flex items-center justify-center gap-3 overflow-x-auto whitespace-nowrap">
-                <div className="shrink-0 text-sm text-stone-500">
-                {"Showing the"} {filteredAccounts.length === 0 ? 0 : startIndex + 1} -{" "}
-                {Math.min(startIndex + Number(pageSize), filteredAccounts.length)} {"Articles, total"}{" "}
-                {filteredAccounts.length} {"strip"}
+                <div className="shrink-0 text-sm text-muted-foreground">
+                {filteredAccounts.length === 0 ? 0 : startIndex + 1}–{Math.min(startIndex + Number(pageSize), filteredAccounts.length)} of {filteredAccounts.length}
                 </div>
 
-                <span className="shrink-0 text-sm leading-none text-stone-500">
-                  {safePage} / {pageCount} {"Page"}
+                <span className="shrink-0 text-sm leading-none text-muted-foreground">
+                  Page {safePage} of {pageCount}
                 </span>
                 <Select
                   value={pageSize}
@@ -1240,7 +1241,7 @@ function AccountsPageContent() {
                     setPage(1);
                   }}
                 >
-                  <SelectTrigger className="h-10 w-[108px] shrink-0 rounded-lg border-stone-200 bg-white text-sm leading-none">
+                  <SelectTrigger className="h-10 w-[108px] shrink-0 rounded-lg border-border bg-card text-sm leading-none">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1253,7 +1254,7 @@ function AccountsPageContent() {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="size-10 shrink-0 rounded-lg border-stone-200 bg-white"
+                  className="size-10 shrink-0 rounded-lg border-border bg-card"
                   disabled={safePage <= 1}
                   onClick={() => setPage((prev) => Math.max(1, prev - 1))}
                 >
@@ -1261,7 +1262,7 @@ function AccountsPageContent() {
                 </Button>
                 {paginationItems.map((item, index) =>
                   item === "..." ? (
-                    <span key={`ellipsis-${index}`} className="px-1 text-sm text-stone-400">
+                    <span key={`ellipsis-${index}`} className="px-1 text-sm text-muted-foreground">
                       ...
                     </span>
                   ) : (
@@ -1271,8 +1272,8 @@ function AccountsPageContent() {
                       className={cn(
                         "h-10 min-w-10 shrink-0 rounded-lg px-3",
                         item === safePage
-                          ? "bg-stone-950 text-white hover:bg-stone-800"
-                          : "border-stone-200 bg-white text-stone-700",
+                          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                          : "border-border bg-card text-foreground/80",
                       )}
                       onClick={() => setPage(item)}
                     >
@@ -1283,7 +1284,7 @@ function AccountsPageContent() {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="size-10 shrink-0 rounded-lg border-stone-200 bg-white"
+                  className="size-10 shrink-0 rounded-lg border-border bg-card"
                   disabled={safePage >= pageCount}
                   onClick={() => setPage((prev) => Math.min(pageCount, prev + 1))}
                 >
@@ -1304,7 +1305,7 @@ export default function AccountsPage() {
   if (isCheckingAuth || !session || session.role !== "admin") {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
-        <LoaderCircle className="size-5 animate-spin text-stone-400" />
+        <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
       </div>
     );
   }

@@ -203,3 +203,12 @@ After the SaaS UI deployment on 2026-10-03:
 - Next.js production build and `tsc --noEmit` passed.
 - Browser checks passed at 1440×1000 and 390×844; the 390px viewport had no document-level horizontal overflow and no visible web pointer target smaller than 24px.
 - Reduced-motion behavior is defined globally, viewport zoom remains enabled, and navigation controls have text labels and visible focus states.
+
+After the clean UI rebuild on 2026-10-03:
+
+- The previous compatibility CSS layer was removed. Layout, theme, sidebar, mobile header, cards, forms, dialogs, tables, tabs, and page headers now use shared semantic design tokens and components.
+- Dense dashboard spacing replaced oversized section spacing. Account metrics use a six-column desktop grid and a two-column mobile grid.
+- Long and repeated actions were shortened, with descriptive titles or accessible labels retained where needed. Emoji controls were replaced with Lucide icons.
+- Next.js production build and `tsc --noEmit` passed. Live browser checks passed at 1440×1000 and 390×844, and the mobile document had no horizontal overflow.
+- The pre-deployment UI backup is `/root/backups/chatgpt2api-pre-clean-ui-20261003-133509`.
+- The immediately previous deployed frontend remains at `/www/wwwroot/gpt.theloi.io.vn/web_dist.pre-clean-ui-20261003-133509` for direct rollback.

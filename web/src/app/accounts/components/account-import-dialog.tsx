@@ -163,16 +163,16 @@ function MethodCard({
     <button
       type="button"
       onClick={onClick}
-      className="w-full rounded-2xl border border-stone-200 bg-white p-0 text-left transition hover:border-stone-300 hover:bg-stone-50"
+      className="w-full rounded-2xl border border-border bg-card p-0 text-left transition hover:border-border hover:bg-muted"
     >
       <Card className="rounded-2xl border-0 bg-transparent shadow-none">
         <CardContent className="flex items-start gap-4 p-4">
-          <div className="rounded-xl bg-stone-100 p-3 text-stone-700">
+          <div className="rounded-xl bg-muted p-3 text-foreground/80">
             <Icon className="size-5" />
           </div>
           <div className="space-y-1">
-            <div className="text-sm font-semibold text-stone-900">{title}</div>
-            <div className="text-sm leading-6 text-stone-500">{description}</div>
+            <div className="text-sm font-semibold text-foreground">{title}</div>
+            <div className="text-sm leading-6 text-muted-foreground">{description}</div>
           </div>
         </CardContent>
       </Card>
@@ -453,32 +453,32 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             <button
               type="button"
               onClick={() => setMethod("menu")}
-              className="inline-flex items-center gap-1 text-sm text-stone-500 transition hover:text-stone-800"
+              className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
             >
               <ArrowLeft className="size-4" />
               {"Return to import mode"}
             </button>
-            <span className="text-xs text-stone-400">{"current identification"} {tokenCount} {"Token"}</span>
+            <span className="text-xs text-muted-foreground">{"current identification"} {tokenCount} {"Token"}</span>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-stone-700">{"Access token list"}</label>
+            <label className="text-sm font-medium text-foreground/80">{"Access token list"}</label>
             <Textarea
               placeholder="One Access Token per line..."
               value={tokenInput}
               onChange={(event) => setTokenInput(event.target.value)}
-              className="min-h-56 resize-none rounded-xl border-stone-200"
+              className="min-h-56 resize-none rounded-xl border-border"
             />
           </div>
-          <div className="rounded-2xl border border-dashed border-stone-200 bg-stone-50 p-4">
+          <div className="rounded-2xl border border-dashed border-border bg-muted p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
-                <div className="text-sm font-medium text-stone-800">{"Import from TXT file"}</div>
-                <div className="text-sm leading-6 text-stone-500">{"Supports `.txt`, and the file content is also one Token per line."}</div>
+                <div className="text-sm font-medium text-foreground">{"Import from TXT file"}</div>
+                <div className="text-sm leading-6 text-muted-foreground">{"Supports `.txt`, and the file content is also one Token per line."}</div>
               </div>
               <Button
                 type="button"
                 variant="outline"
-                className="rounded-xl border-stone-200 bg-white"
+                className="rounded-xl border-border bg-card"
                 onClick={() => txtInputRef.current?.click()}
                 disabled={isSubmitting}
               >
@@ -504,19 +504,19 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
           <button
             type="button"
             onClick={() => setMethod("menu")}
-            className="inline-flex items-center gap-1 text-sm text-stone-500 transition hover:text-stone-800"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
             {"Return to import mode"}
           </button>
-          <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm leading-6 text-stone-600">
+          <div className="rounded-2xl border border-border bg-muted p-4 text-sm leading-6 text-foreground/80">
             {"Open"}
             {" "}
             <a
               href={sessionUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-stone-900 underline underline-offset-4"
+              className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4"
             >
               {sessionUrl}
               <ExternalLink className="size-3.5" />
@@ -530,12 +530,12 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             </div>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-stone-700">Session JSON</label>
+            <label className="text-sm font-medium text-foreground/80">Session JSON</label>
             <Textarea
               placeholder='Paste the complete JSON, e.g. the object containing "accessToken"...'
               value={sessionInput}
               onChange={(event) => setSessionInput(event.target.value)}
-              className="min-h-56 resize-none rounded-xl border-stone-200 font-mono text-xs"
+              className="min-h-56 resize-none rounded-xl border-border font-mono text-xs"
             />
           </div>
         </div>
@@ -548,35 +548,35 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
           <button
             type="button"
             onClick={() => setMethod("menu")}
-            className="inline-flex items-center gap-1 text-sm text-stone-500 transition hover:text-stone-800"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
             {"Return to import mode"}
           </button>
-          <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm leading-6 text-stone-600 space-y-2">
-            <div className="font-medium text-stone-800">{"Operation steps"}</div>
+          <div className="rounded-2xl border border-border bg-muted p-4 text-sm leading-6 text-foreground/80 space-y-2">
+            <div className="font-medium text-foreground">{"Operation steps"}</div>
             <ol className="list-decimal pl-5 space-y-1">
               <li>{"(Optional) Fill in the email address of your ChatGPT account, and the login page will be pre-filled."}</li>
               <li>{"Click \"Open Authorization Page\" below and log in to your ChatGPT account in a new tab."}</li>
-              <li>{"After logging in, the browser will jump to"} <code className="rounded bg-stone-200 px-1">platform.openai.com/auth/callback?code=...</code>{". Immediately copy the entire URL from the address bar (or open F12 to grab the callback line in Network and right-click Copy → Copy URL)."}</li>
+              <li>{"After logging in, the browser will jump to"} <code className="rounded bg-muted px-1">platform.openai.com/auth/callback?code=...</code>{". Immediately copy the entire URL from the address bar (or open F12 to grab the callback line in Network and right-click Copy → Copy URL)."}</li>
               <li>{"Paste the callback URL into the input box below and click \"Complete Import\"."}</li>
             </ol>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-stone-700">{"Email (optional pre-filled)"}</label>
+            <label className="text-sm font-medium text-foreground/80">{"Email (optional pre-filled)"}</label>
             <input
               type="email"
               placeholder="you@example.com"
               value={oauthEmailHint}
               onChange={(event) => setOauthEmailHint(event.target.value)}
               disabled={Boolean(oauthSession) || oauthStarting}
-              className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-stone-400"
+              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none focus:border-border"
             />
           </div>
           {!oauthSession ? (
             <Button
               type="button"
-              className="h-10 rounded-xl bg-stone-950 text-white hover:bg-stone-800"
+              className="h-10 rounded-xl bg-slate-950 text-white hover:bg-slate-800"
               onClick={() => void handleStartOAuth()}
               disabled={oauthStarting}
             >
@@ -585,14 +585,14 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             </Button>
           ) : (
             <div className="space-y-3">
-              <div className="rounded-2xl border border-stone-200 bg-white p-3 text-xs leading-6 text-stone-600 break-all font-mono">
+              <div className="rounded-2xl border border-border bg-card p-3 text-xs leading-6 text-foreground/80 break-all font-mono">
                 {oauthSession.authorize_url}
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  className="rounded-xl border-stone-200 bg-white"
+                  className="rounded-xl border-border bg-card"
                   onClick={() => void handleCopyAuthorizeUrl()}
                 >
                   <Copy className="size-4" />
@@ -601,7 +601,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
                 <Button
                   type="button"
                   variant="outline"
-                  className="rounded-xl border-stone-200 bg-white"
+                  className="rounded-xl border-border bg-card"
                   onClick={() => window.open(oauthSession.authorize_url, "_blank", "noopener,noreferrer")}
                 >
                   <ExternalLink className="size-4" />
@@ -610,7 +610,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
                 <Button
                   type="button"
                   variant="outline"
-                  className="rounded-xl border-stone-200 bg-white"
+                  className="rounded-xl border-border bg-card"
                   onClick={() => {
                     setOauthSession(null);
                     setOauthCallbackInput("");
@@ -620,12 +620,12 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
                 </Button>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium text-stone-700">{"Paste callback URL (or just code)"}</label>
+                <label className="text-sm font-medium text-foreground/80">{"Paste callback URL (or just code)"}</label>
                 <Textarea
                   placeholder={"https://platform.openai.com/auth/callback?code=...&state=..."}
                   value={oauthCallbackInput}
                   onChange={(event) => setOauthCallbackInput(event.target.value)}
-                  className="min-h-24 resize-none rounded-xl border-stone-200 font-mono text-xs"
+                  className="min-h-24 resize-none rounded-xl border-border font-mono text-xs"
                 />
               </div>
             </div>
@@ -646,21 +646,21 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
           <button
             type="button"
             onClick={() => setMethod("menu")}
-            className="inline-flex items-center gap-1 text-sm text-stone-500 transition hover:text-stone-800"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
             {"Return to import mode"}
           </button>
-          <div className="rounded-2xl border border-dashed border-stone-200 bg-stone-50 p-5">
+          <div className="rounded-2xl border border-dashed border-border bg-muted p-5">
             <div className="space-y-2">
-              <div className="text-sm font-medium text-stone-800">{"Select local account JSON file"}</div>
-              <div className="text-sm leading-6 text-stone-500">
+              <div className="text-sm font-medium text-foreground">{"Select local account JSON file"}</div>
+              <div className="text-sm leading-6 text-muted-foreground">
                 {"It supports a single account object or an array of all accounts exported by this project, and is also compatible with CPA JSON of one account object per file.\n                The system will automatically extract `access_token` or `accessToken`."}
               </div>
             </div>
             <Button
               type="button"
-              className="mt-4 rounded-xl bg-stone-950 text-white hover:bg-stone-800"
+              className="mt-4 rounded-xl bg-slate-950 text-white hover:bg-slate-800"
               onClick={() => accountJsonInputRef.current?.click()}
               disabled={isSubmitting}
             >
@@ -677,7 +677,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             onChange={(event) => void handleAccountJsonSelected(event)}
           />
           {pendingAccountJsonImport ? (
-            <div className="rounded-2xl border border-stone-200 bg-white p-4 text-sm leading-6 text-stone-600">
+            <div className="rounded-2xl border border-border bg-card p-4 text-sm leading-6 text-foreground/80">
               {"Last read"} {pendingAccountJsonImport.parsedAccountCount} {"Token"}
               {pendingAccountJsonImport.errorCount > 0 ? `, and ${pendingAccountJsonImport.errorCount} files were not extracted successfully.` : ""}。
             </div>
@@ -692,18 +692,18 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
           <button
             type="button"
             onClick={() => setMethod("menu")}
-            className="inline-flex items-center gap-1 text-sm text-stone-500 transition hover:text-stone-800"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
             {"Return to import mode"}
           </button>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-stone-700">{"Codex authentication JSON"}</label>
+            <label className="text-sm font-medium text-foreground/80">{"Codex authentication JSON"}</label>
             <Textarea
               placeholder='Paste the Codex authentication JSON containing "access_token", "refresh_token", "id_token"...'
               value={codexAuthInput}
               onChange={(event) => setCodexAuthInput(event.target.value)}
-              className="min-h-64 resize-none rounded-xl border-stone-200 font-mono text-xs"
+              className="min-h-64 resize-none rounded-xl border-border font-mono text-xs"
             />
           </div>
         </div>
@@ -772,12 +772,12 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <Button
-          className="h-10 rounded-xl bg-stone-950 px-4 text-white hover:bg-stone-800"
+          className="h-10 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800"
           onClick={() => setOpen(true)}
           disabled={disabled}
         >
           <Upload className="size-4" />
-          {"import"}
+          Import
         </Button>
         <DialogContent showCloseButton={false} className="rounded-2xl p-6">
           <DialogHeader className="gap-2">
@@ -814,7 +814,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
           <DialogFooter className="pt-2">
             <Button
               variant="secondary"
-              className="h-10 rounded-xl bg-stone-100 px-5 text-stone-700 hover:bg-stone-200"
+              className="h-10 rounded-xl bg-muted px-5 text-foreground/80 hover:bg-muted"
               onClick={() => setOpen(false)}
               disabled={footerDisabled}
             >
@@ -822,7 +822,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             </Button>
             {method === "token" ? (
               <Button
-                className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+                className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
                 onClick={() => void handleImportTokenText()}
                 disabled={footerDisabled}
               >
@@ -832,7 +832,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             ) : null}
             {method === "session" ? (
               <Button
-                className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+                className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
                 onClick={() => void handleImportSessionJson()}
                 disabled={footerDisabled}
               >
@@ -842,7 +842,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             ) : null}
             {method === "codex-auth" ? (
               <Button
-                className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+                className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
                 onClick={() => void handleImportCodexAuthJson()}
                 disabled={footerDisabled}
               >
@@ -853,7 +853,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             {method === "oauth" ? (
               <Button
                 className={cn(
-                  "h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800",
+                  "h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800",
                   !oauthSession ? "hidden" : "",
                 )}
                 onClick={() => void handleFinishOAuth()}
@@ -866,7 +866,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             {method === "account-json" ? (
               <Button
                 className={cn(
-                  "h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800",
+                  "h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800",
                   !pendingAccountJsonImport ? "hidden" : "",
                 )}
                 onClick={() => setConfirmOpen(true)}
@@ -895,14 +895,14 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
           <DialogFooter className="pt-2">
             <Button
               variant="secondary"
-              className="h-10 rounded-xl bg-stone-100 px-5 text-stone-700 hover:bg-stone-200"
+              className="h-10 rounded-xl bg-muted px-5 text-foreground/80 hover:bg-muted"
               onClick={() => setConfirmOpen(false)}
               disabled={isSubmitting}
             >
               {"return"}
             </Button>
             <Button
-              className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+              className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
               onClick={() =>
                 void submitTokens(
                   pendingAccountJsonImport?.tokens ?? [],

@@ -125,7 +125,7 @@ export function ImageResults({
       <div className="flex h-full min-h-[260px] items-center justify-center text-center sm:min-h-[420px]">
         <div className="w-full max-w-4xl">
           <h1
-            className="text-2xl font-semibold tracking-tight text-stone-950 sm:text-3xl md:text-5xl"
+            className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl md:text-5xl"
             style={{
               fontFamily: '"Palatino Linotype","Book Antiqua","URW Palladio L","Times New Roman",serif',
             }}
@@ -133,7 +133,7 @@ export function ImageResults({
             Turn ideas into images
           </h1>
           <p
-            className="mx-auto mt-3 max-w-[280px] text-sm italic tracking-[0.01em] text-stone-500 sm:mt-4 sm:max-w-none sm:text-[15px]"
+            className="mx-auto mt-3 max-w-[280px] text-sm italic tracking-[0.01em] text-muted-foreground sm:mt-4 sm:max-w-none sm:text-[15px]"
             style={{
               fontFamily: '"Palatino Linotype","Book Antiqua","URW Palladio L","Times New Roman",serif',
             }}
@@ -170,8 +170,8 @@ export function ImageResults({
           <div key={turn.id} className="flex flex-col gap-3 sm:gap-4">
             {!turn.promptDeleted ? (
               <div className="flex justify-end">
-                <div className="max-w-[90%] px-1 py-1 text-[14px] leading-6 text-stone-900 sm:max-w-[82%] sm:text-[15px] sm:leading-7">
-                  <div className="mb-1.5 flex flex-wrap justify-end gap-2 text-[11px] text-stone-400 sm:mb-2">
+                <div className="max-w-[90%] px-1 py-1 text-[14px] leading-6 text-foreground sm:max-w-[82%] sm:text-[15px] sm:leading-7">
+                  <div className="mb-1.5 flex flex-wrap justify-end gap-2 text-[11px] text-muted-foreground sm:mb-2">
                     <span>{"No."} {turnIndex + 1} {"wheel"}</span>
                     <span>
                       {turn.mode === "edit" ? "Edit diagram" : "Vincentian picture"}
@@ -184,14 +184,14 @@ export function ImageResults({
                     <button
                       type="button"
                       onClick={() => void onReuseTurnConfig(selectedConversation.id, turn.id)}
-                      className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-stone-600 transition hover:bg-stone-200 hover:text-stone-900"
+                      className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground/80 transition hover:bg-muted hover:text-foreground"
                     >
                       {"Reuse configuration"}
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeletePrompt(selectedConversation.id, turn.id)}
-                      className="inline-flex size-6 items-center justify-center rounded-full text-stone-300 transition hover:bg-rose-50 hover:text-rose-500"
+                      className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition hover:bg-rose-50 hover:text-rose-500"
                       aria-label="Delete prompt word record"
                     >
                       <Trash2 className="size-3" />
@@ -206,14 +206,14 @@ export function ImageResults({
                 <div className="w-full p-1">
                   {turn.referenceImages.length > 0 ? (
                     <div className="mb-4 flex flex-col items-end">
-                      <div className="mb-3 text-xs font-medium text-stone-500">{"Reference map of this round"}</div>
+                      <div className="mb-3 text-xs font-medium text-muted-foreground">{"Reference map of this round"}</div>
                       <div className="flex flex-wrap justify-end gap-3">
                         {turn.referenceImages.map((image, index) => (
                           <div key={`${turn.id}-${image.name}-${index}`} className="flex flex-col items-end gap-2">
                             <button
                               type="button"
                               onClick={() => onOpenLightbox(referenceLightboxImages, index)}
-                              className="group relative h-24 w-24 overflow-hidden border border-stone-200/80 bg-stone-100/60 text-left transition hover:border-stone-300"
+                              className="group relative h-24 w-24 overflow-hidden border border-border/80 bg-muted/60 text-left transition hover:border-border"
                               aria-label={`Preview reference image ${image.name || index + 1}`}
                             >
                               <img
@@ -225,7 +225,7 @@ export function ImageResults({
                             <Button
                               variant="outline"
                               size="sm"
-                              className="rounded-full border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
+                              className="rounded-full border-border bg-card text-foreground/80 hover:bg-muted"
                               onClick={() => onContinueEdit(selectedConversation.id, image)}
                             >
                               <Sparkles className="size-4" />
@@ -237,9 +237,9 @@ export function ImageResults({
                     </div>
                   ) : null}
 
-                  <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500 sm:mb-4 sm:gap-2 sm:text-xs">
-                    <span className="rounded-full bg-stone-100 px-3 py-1">{turn.count} {"open"}</span>
-                    <span className="rounded-full bg-stone-100 px-3 py-1">{getTurnStatusLabel(turn.status)}</span>
+                  <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground sm:mb-4 sm:gap-2 sm:text-xs">
+                    <span className="rounded-full bg-muted px-3 py-1">{turn.count} {"open"}</span>
+                    <span className="rounded-full bg-muted px-3 py-1">{getTurnStatusLabel(turn.status)}</span>
                     {turn.status === "queued" ? (
                       <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-700">{"Wait for the completion of the previous task in the current conversation"}</span>
                     ) : null}
@@ -273,16 +273,16 @@ export function ImageResults({
                               onOpen={() => onOpenLightbox(successfulTurnImages, currentIndex)}
                             />
                             <div className="flex flex-col gap-1 px-0.5 py-1 text-[10px] sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:py-3 sm:text-xs">
-                              <div className="min-w-0 text-stone-500">
+                              <div className="min-w-0 text-muted-foreground">
                                 <span>{"result"} {index + 1}</span>
-                                {image.durationMs != null ? <span className="text-stone-400 sm:ml-2">{formatDuration(image.durationMs)}</span> : null}
-                                {imageMeta ? <span className="block text-stone-400">{imageMeta}</span> : null}
+                                {image.durationMs != null ? <span className="text-muted-foreground sm:ml-2">{formatDuration(image.durationMs)}</span> : null}
+                                {imageMeta ? <span className="block text-muted-foreground">{imageMeta}</span> : null}
                               </div>
                               <div className="flex items-center gap-1.5">
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="h-7 w-7 rounded-full border-stone-200 bg-white px-0 text-[10px] text-stone-700 hover:bg-stone-50 sm:h-8 sm:w-fit sm:px-3 sm:text-xs"
+                                  className="h-7 w-7 rounded-full border-border bg-card px-0 text-[10px] text-foreground/80 hover:bg-muted sm:h-8 sm:w-fit sm:px-3 sm:text-xs"
                                   onClick={() => onContinueEdit(selectedConversation.id, image)}
                                   aria-label="Join editor"
                                 >
@@ -292,7 +292,7 @@ export function ImageResults({
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="h-7 w-7 rounded-full border-stone-200 bg-white px-0 text-[10px] text-stone-700 hover:bg-stone-50 sm:h-8 sm:w-fit sm:px-3 sm:text-xs"
+                                  className="h-7 w-7 rounded-full border-border bg-card px-0 text-[10px] text-foreground/80 hover:bg-muted sm:h-8 sm:w-fit sm:px-3 sm:text-xs"
                                   onClick={() => void downloadStoredImage(image, index)}
                                   aria-label="download"
                                 >
@@ -336,7 +336,7 @@ export function ImageResults({
                                 <button
                                   type="button"
                                   onClick={() => void onRetryImage(selectedConversation.id, turn.id, image.id)}
-                                  className="rounded-full bg-white px-2 py-1 text-[10px] font-medium text-rose-600 shadow-sm transition hover:bg-rose-100 sm:px-3 sm:text-xs"
+                                  className="rounded-full bg-card px-2 py-1 text-[10px] font-medium text-rose-600 shadow-sm transition hover:bg-rose-100 sm:px-3 sm:text-xs"
                                 >
                                   {"Regenerate this one"}
                                 </button>
@@ -344,9 +344,9 @@ export function ImageResults({
                             </div>
                             </div>
                             <div className="flex flex-col gap-1 px-0.5 py-1 text-[10px] sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:py-3 sm:text-xs">
-                              <div className="min-w-0 text-stone-500">
+                              <div className="min-w-0 text-muted-foreground">
                                 <span>{"result"} {index + 1}</span>
-                                {image.durationMs != null ? <span className="text-stone-400 sm:ml-2">{formatDuration(image.durationMs)}</span> : null}
+                                {image.durationMs != null ? <span className="text-muted-foreground sm:ml-2">{formatDuration(image.durationMs)}</span> : null}
                                 <span className="block text-transparent">-</span>
                               </div>
                             </div>
@@ -368,7 +368,7 @@ export function ImageResults({
                         <div key={image.id} className="break-inside-avoid">
                           <div
                             className={cn(
-                              "overflow-hidden rounded-xl border border-stone-200/80 bg-stone-100/80 relative",
+                              "overflow-hidden rounded-xl border border-border/80 bg-muted/80 relative",
                               turn.ratio === "1:1" && "aspect-square",
                               turn.ratio === "16:9" && "aspect-video",
                               turn.ratio === "9:16" && "aspect-[9/16]",
@@ -376,8 +376,8 @@ export function ImageResults({
                               turn.ratio === "3:4" && "aspect-[3/4]",
                             )}
                           >
-                          <div className="flex h-full flex-col items-center justify-center gap-1.5 px-2 py-3 text-center text-stone-500 sm:gap-3 sm:px-6 sm:py-8">
-                            <div className="rounded-full bg-white p-2 shadow-sm sm:p-3">
+                          <div className="flex h-full flex-col items-center justify-center gap-1.5 px-2 py-3 text-center text-muted-foreground sm:gap-3 sm:px-6 sm:py-8">
+                            <div className="rounded-full bg-card p-2 shadow-sm sm:p-3">
                               {imageTaskStatus === "queued" ? (
                                 <Clock3 className="size-4 sm:size-5" />
                               ) : (
@@ -387,13 +387,13 @@ export function ImageResults({
                             <p className="text-[11px] font-medium leading-4 sm:text-sm">
                               {"picture"} {index + 1}/{turn.images.length}
                             </p>
-                            <p className="text-[10px] leading-4 text-stone-400 sm:text-xs">
+                            <p className="text-[10px] leading-4 text-muted-foreground sm:text-xs">
                               {imageStatusLabel}
                             </p>
                           </div>
                           </div>
                           {elapsedDisplay != null && (
-                            <div className="px-0.5 py-1 text-[10px] text-stone-400 sm:px-3 sm:py-3 sm:text-xs">{elapsedDisplay}</div>
+                            <div className="px-0.5 py-1 text-[10px] text-muted-foreground sm:px-3 sm:py-3 sm:text-xs">{elapsedDisplay}</div>
                           )}
                         </div>
                       );
@@ -418,7 +418,7 @@ export function ImageResults({
                     <button
                       type="button"
                       onClick={() => void onRegenerateTurn(selectedConversation.id, turn.id)}
-                      className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 font-medium text-stone-500 transition hover:bg-stone-200 hover:text-stone-900"
+                      className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
                       <RotateCcw className="size-3" />
                       {"Regenerate all"}
@@ -426,7 +426,7 @@ export function ImageResults({
                     <button
                       type="button"
                       onClick={() => onDeleteResults(selectedConversation.id, turn.id)}
-                      className="inline-flex size-6 items-center justify-center rounded-full text-stone-300 transition hover:bg-rose-50 hover:text-rose-500"
+                      className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition hover:bg-rose-50 hover:text-rose-500"
                       aria-label="Delete generated results"
                     >
                       <Trash2 className="size-3" />
@@ -547,7 +547,7 @@ const LazyImage = memo(function LazyImage({ src, alt, className, onLoad, onOpen 
           />
         </button>
       ) : (
-        <div className={`animate-pulse rounded-xl bg-stone-100 min-h-[200px] sm:min-h-[280px] ${className}`} />
+        <div className={`animate-pulse rounded-xl bg-muted min-h-[200px] sm:min-h-[280px] ${className}`} />
       )}
     </div>
   );

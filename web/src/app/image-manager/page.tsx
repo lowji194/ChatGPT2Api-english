@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Copy, Download, ImageIcon, LoaderCircle, Maximize2, Plus, RefreshCw, Search, Tag, Trash2, X } from "lucide-react";
+import { Archive, CalendarDays, CalendarX2, ChevronLeft, ChevronRight, Copy, Download, Eraser, ImageIcon, LoaderCircle, Maximize2, Plus, RefreshCw, Search, Tag, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DateRangeFilter } from "@/components/date-range-filter";
 import { ImageLightbox } from "@/components/image-lightbox";
+import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,7 +18,7 @@ import { compressAllImages, deleteImageTag, deleteManagedImages, deleteToTarget,
 import { useAuthGuard } from "@/lib/use-auth-guard";
 
 const LONG_PRESS_MS = 800;
-const IMAGE_MANAGER_CHECKBOX_CLASS = "border-stone-300 bg-white/80 dark:border-white/35 dark:bg-white/5 data-[state=checked]:border-stone-950 dark:data-[state=checked]:border-white";
+const IMAGE_MANAGER_CHECKBOX_CLASS = "border-input bg-card data-[state=checked]:border-primary";
 
 function formatSize(size: number) {
   return size > 1024 * 1024 ? `${(size / 1024 / 1024).toFixed(2)} MB` : `${Math.ceil(size / 1024)} KB`;
@@ -274,31 +275,31 @@ function ImageManagerContent() {
 
   return (
     <section className="space-y-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1.5">
-          <div className="text-xs font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-300">Assets</div>
-          <h1 className="text-2xl font-bold tracking-[-0.025em] text-slate-950 sm:text-3xl dark:text-white">Image library</h1>
-          <p className="max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">Browse, tag, download, and manage generated assets from one place.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <PageHeader
+        eyebrow="Assets"
+        title="Image library"
+        description="Browse, tag, download, and manage generated images."
+        actions={
+          <>
           <DateRangeFilter startDate={startDate} endDate={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
-          <Button variant="outline" onClick={clearFilters} className="h-10 rounded-xl border-stone-200 bg-white px-4 text-stone-700">
-            {"Clear filters"}
+          <Button variant="outline" onClick={clearFilters} className="h-10 rounded-xl border-border bg-card px-4 text-foreground/80">
+            Clear
           </Button>
-          <Button onClick={() => void loadImages()} disabled={isLoading} className="h-10 rounded-xl bg-stone-950 px-4 text-white hover:bg-stone-800">
+          <Button onClick={() => void loadImages()} disabled={isLoading} className="h-10 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800">
             {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : <Search className="size-4" />}
             Search
           </Button>
-          <Button variant="outline" onClick={() => setDeleteMode("filtered")} disabled={isDeleting || items.length === 0 || (!startDate && !endDate)} className="h-10 rounded-xl border-rose-200 bg-white px-4 text-rose-600 hover:bg-rose-50">
+          <Button variant="outline" onClick={() => setDeleteMode("filtered")} disabled={isDeleting || items.length === 0 || (!startDate && !endDate)} className="h-10 rounded-xl border-rose-200 bg-card px-4 text-rose-600 hover:bg-rose-50">
             <Trash2 className="size-4" />
-            {"Delete matching dates"}
+            Delete range
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {allTags.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-stone-500">
+          <span className="text-xs font-medium text-muted-foreground">
             <Tag className="mr-1 inline size-3.5" />
             {"Tag filter:"}
           </span>
@@ -348,37 +349,39 @@ function ImageManagerContent() {
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 mb-4">
         {storage ? (
           <>
-            <div className="rounded-xl border border-stone-200 bg-white/80 p-3">
-              <div className="text-xs text-stone-500">{"Total disk size"}</div>
-              <div className="text-lg font-bold text-stone-800">{storage.disk_total_mb >= 1024 ? `${(storage.disk_total_mb / 1024).toFixed(1)} GB` : `${storage.disk_total_mb} MB`}</div>
+            <div className="rounded-xl border border-border bg-card/80 p-3">
+              <div className="text-xs text-muted-foreground">{"Total disk size"}</div>
+              <div className="text-lg font-bold text-foreground">{storage.disk_total_mb >= 1024 ? `${(storage.disk_total_mb / 1024).toFixed(1)} GB` : `${storage.disk_total_mb} MB`}</div>
             </div>
-            <div className="rounded-xl border border-stone-200 bg-white/80 p-3">
-              <div className="text-xs text-stone-500">{"remaining space"}</div>
+            <div className="rounded-xl border border-border bg-card/80 p-3">
+              <div className="text-xs text-muted-foreground">{"remaining space"}</div>
               <div className={`text-lg font-bold ${storage.disk_free_mb < 200 ? "text-red-500" : storage.disk_free_mb < 500 ? "text-yellow-500" : "text-green-600"}`}>{storage.disk_free_mb >= 1024 ? `${(storage.disk_free_mb / 1024).toFixed(1)} GB` : `${storage.disk_free_mb} MB`}</div>
             </div>
-            <div className="rounded-xl border border-stone-200 bg-white/80 p-3">
-              <div className="text-xs text-stone-500">{"Number of pictures"}</div>
-              <div className="text-lg font-bold text-stone-800">{storage.image_count}</div>
+            <div className="rounded-xl border border-border bg-card/80 p-3">
+              <div className="text-xs text-muted-foreground">{"Number of pictures"}</div>
+              <div className="text-lg font-bold text-foreground">{storage.image_count}</div>
             </div>
-            <div className="rounded-xl border border-stone-200 bg-white/80 p-3">
-              <div className="text-xs text-stone-500">{"Picture occupation"}</div>
-              <div className="text-lg font-bold text-stone-800">{storage.image_size_mb >= 1024 ? `${(storage.image_size_mb / 1024).toFixed(1)} GB` : `${storage.image_size_mb} MB`}</div>
+            <div className="rounded-xl border border-border bg-card/80 p-3">
+              <div className="text-xs text-muted-foreground">{"Picture occupation"}</div>
+              <div className="text-lg font-bold text-foreground">{storage.image_size_mb >= 1024 ? `${(storage.image_size_mb / 1024).toFixed(1)} GB` : `${storage.image_size_mb} MB`}</div>
             </div>
-            <div className="rounded-xl border border-stone-200 bg-white/80 p-3 col-span-2 flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-stone-500 w-full">{"Quick operation"}</span>
+            <div className="rounded-xl border border-border bg-card/80 p-3 col-span-2 flex items-center gap-2 flex-wrap">
+              <span className="text-xs text-muted-foreground w-full">{"Quick operation"}</span>
               <Button size="sm" variant="outline" className="h-7 text-xs" disabled={storageLoading} onClick={() => { void loadStorage(); }}>
-                <RefreshCw className={`size-3 mr-1 ${storageLoading ? "animate-spin" : ""}`} />{"refresh"}
+                <RefreshCw className={`mr-1 size-3 ${storageLoading ? "animate-spin" : ""}`} />Refresh
               </Button>
               <Button size="sm" variant="outline" className="h-7 text-xs"
                 onClick={async () => {
                   try { const r = await compressAllImages(); setCompressResult(`Compressed ${r.saved_mb} MB`); void loadStorage(); }
                   catch { setCompressResult("Compression failed"); }
                 }}>
-                {"🗜️ Compression optimization"}
+                <Archive className="size-3.5" aria-hidden="true" />
+                Compress
               </Button>
               <Button size="sm" variant="outline" className="h-7 text-xs border-rose-200 text-rose-600"
                 onClick={() => setDeleteMode("byDate")}>
-                {"🗑️ Delete by date"}
+                <CalendarX2 className="size-3.5" aria-hidden="true" />
+                Delete by date
               </Button>
               <form onSubmit={async (e) => { e.preventDefault();
                 try {
@@ -388,17 +391,18 @@ function ImageManagerContent() {
                 } catch { toast.error("Cleanup failed"); }
               }} className="flex items-center gap-1">
                 <Button size="sm" variant="outline" className="h-7 text-xs border-amber-200 text-amber-700" type="submit">
-                  {"🧹 Clean to"}
+                  <Eraser className="size-3.5" aria-hidden="true" />
+                  Free space
                 </Button>
                 <Input className="h-7 w-14 text-xs text-center px-1" type="number" min={50} value={targetFreeMb}
                   onChange={(e) => setTargetFreeMb(Number(e.target.value) || 500)} />
-                <span className="text-xs text-stone-400">{"MB remaining"}</span>
+                <span className="text-xs text-muted-foreground">{"MB remaining"}</span>
               </form>
               {compressResult ? <span className="text-xs text-green-600 ml-1">{compressResult}</span> : null}
             </div>
           </>
         ) : (
-          <div className="rounded-xl border border-stone-200 bg-white/80 p-3 col-span-full text-center text-sm text-stone-400">
+          <div className="rounded-xl border border-border bg-card/80 p-3 col-span-full text-center text-sm text-muted-foreground">
             {storageLoading ? "Load storage information..." : "Failed to load storage information"}
           </div>
         )}
@@ -410,11 +414,11 @@ function ImageManagerContent() {
           <DialogHeader><DialogTitle>{"Delete pictures by date"}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <label className="text-sm text-stone-600 shrink-0">{"delete"}</label>
+              <label className="text-sm text-foreground/80 shrink-0">{"delete"}</label>
               <Input className="h-9 text-sm" type="date" value={deleteStartDate} onChange={(e) => setDeleteStartDate(e.target.value)} />
-              <span className="text-sm text-stone-400">{"before pictures"}</span>
+              <span className="text-sm text-muted-foreground">{"before pictures"}</span>
             </div>
-            <p className="text-xs text-stone-500">{"This action is irreversible and will permanently delete all images and their thumbnails for matching dates."}</p>
+            <p className="text-xs text-muted-foreground">{"This action is irreversible and will permanently delete all images and their thumbnails for matching dates."}</p>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDeleteMode(null)}>{"Cancel"}</Button>
@@ -438,13 +442,13 @@ function ImageManagerContent() {
         </DialogContent>
       </Dialog>
 
-      <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
+      <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
         <CardContent className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-4">
-            <div className="flex flex-wrap items-center gap-3 text-sm text-stone-600">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-foreground/80">
               <ImageIcon className="size-4" />
-              {"common"} {filteredItems.length} {"open"}
-              {selectedTags.length > 0 ? <span className="text-stone-400">{"(filtered from"} {items.length} {"open)"}</span> : null}
+              {filteredItems.length} images
+              {selectedTags.length > 0 ? <span className="text-muted-foreground">(from {items.length})</span> : null}
               <label className="flex items-center gap-2">
                 <Checkbox className={IMAGE_MANAGER_CHECKBOX_CLASS} checked={currentPageSelected} onCheckedChange={(checked) => togglePaths(currentRows.map(imageKey), Boolean(checked))} />
                 {"Select all on this page"}
@@ -453,21 +457,21 @@ function ImageManagerContent() {
                 <Checkbox className={IMAGE_MANAGER_CHECKBOX_CLASS} checked={allSelected} onCheckedChange={(checked) => togglePaths(filteredItems.map(imageKey), Boolean(checked))} />
                 {"Select all results"}
               </label>
-              {selectedPaths.length > 0 ? <span>{"Selected"} {selectedPaths.length} {"open"}</span> : null}
+              {selectedPaths.length > 0 ? <span>{selectedPaths.length} selected</span> : null}
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" className="h-8 rounded-lg px-3 text-stone-500" onClick={() => void loadImages()} disabled={isLoading}>
+              <Button variant="ghost" className="h-8 rounded-lg px-3 text-muted-foreground" onClick={() => void loadImages()} disabled={isLoading}>
                 <RefreshCw className={`size-4 ${isLoading ? "animate-spin" : ""}`} />
-                {"refresh"}
+                Refresh
               </Button>
-              <button type="button" className="text-sm text-stone-500 hover:text-stone-900 disabled:text-stone-300" onClick={() => setSelectedPaths([])} disabled={selectedPaths.length === 0 || isDeleting}>
+              <button type="button" className="text-sm text-muted-foreground hover:text-foreground disabled:text-muted-foreground" onClick={() => setSelectedPaths([])} disabled={selectedPaths.length === 0 || isDeleting}>
                 {"Deselect"}
               </button>
-              <Button variant="outline" className="h-8 rounded-lg border-stone-200 bg-white px-3 text-stone-600 hover:bg-stone-50" onClick={() => void handleBatchDownload()} disabled={selectedPaths.length === 0 || isDownloading || isDeleting}>
+              <Button variant="outline" className="h-8 rounded-lg border-border bg-card px-3 text-foreground/80 hover:bg-muted" onClick={() => void handleBatchDownload()} disabled={selectedPaths.length === 0 || isDownloading || isDeleting}>
                 {isDownloading ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />}
                 {"Download selected"}
               </Button>
-              <Button variant="outline" className="h-8 rounded-lg border-rose-200 bg-white px-3 text-rose-600 hover:bg-rose-50" onClick={() => setDeleteMode("selected")} disabled={selectedPaths.length === 0 || isDeleting}>
+              <Button variant="outline" className="h-8 rounded-lg border-rose-200 bg-card px-3 text-rose-600 hover:bg-rose-50" onClick={() => setDeleteMode("selected")} disabled={selectedPaths.length === 0 || isDeleting}>
                 <Trash2 className="size-4" />
                 {"Delete selected"}
               </Button>
@@ -477,11 +481,11 @@ function ImageManagerContent() {
             {currentRows.map((item) => {
               const imageIndex = filteredItems.findIndex((row) => row.url === item.url);
               return (
-              <div key={item.rel} className="group border-r border-b border-stone-100 p-4 transition hover:bg-stone-50 dark:hover:bg-white/5">
+              <div key={item.rel} className="group border-r border-b border-border p-4 transition-colors hover:bg-muted/60">
                 <div className="relative">
                   <button
                     type="button"
-                    className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-lg bg-stone-100 text-left"
+                    className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-lg bg-muted text-left"
                     onClick={() => {
                       setLightboxIndex(imageIndex);
                       setLightboxOpen(true);
@@ -513,9 +517,9 @@ function ImageManagerContent() {
                     <Trash2 className="size-3.5" />
                   </button>
                 </div>
-                <div className="mt-3 space-y-2 text-xs text-stone-500">
+                <div className="mt-3 space-y-2 text-xs text-muted-foreground">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1 font-medium text-stone-700">
+                    <div className="flex items-center gap-1 font-medium text-foreground/80">
                       <CalendarDays className="size-3.5" />
                       {item.created_at}
                     </div>
@@ -523,7 +527,7 @@ function ImageManagerContent() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-8 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                        className="size-8 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground/80"
                         onClick={() => void handleSingleDownload(item)}
                         title="Download pictures"
                       >
@@ -532,11 +536,12 @@ function ImageManagerContent() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-8 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                        className="size-8 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground/80"
                         onClick={() => {
                           void navigator.clipboard.writeText(item.url);
-                          toast.success("Image address has been copied");
+                          toast.success("Image URL copied");
                         }}
+                        title="Copy image URL"
                       >
                         <Copy className="size-4" />
                       </Button>
@@ -553,7 +558,7 @@ function ImageManagerContent() {
                         {tag}
                         <button
                           type="button"
-                          className="inline-flex size-3.5 items-center justify-center rounded-full hover:bg-stone-300"
+                          className="inline-flex size-3.5 items-center justify-center rounded-full hover:bg-muted"
                           onClick={() => handleRemoveTag(item, tag)}
                         >
                           <X className="size-2.5" />
@@ -564,7 +569,7 @@ function ImageManagerContent() {
                       <PopoverTrigger asChild>
                         <button
                           type="button"
-                          className="inline-flex size-5 items-center justify-center rounded-full border border-dashed border-stone-300 text-stone-400 hover:border-stone-500 hover:text-stone-600"
+                          className="inline-flex size-5 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-border hover:text-foreground/80"
                           title="Add tag"
                         >
                           <Plus className="size-3" />
@@ -572,7 +577,7 @@ function ImageManagerContent() {
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-56 p-2">
                         <div className="space-y-2">
-                          <div className="text-xs font-medium text-stone-500">{"Add tag"}</div>
+                          <div className="text-xs font-medium text-muted-foreground">{"Add tag"}</div>
                           <div className="flex gap-1">
                             <Input
                               value={tagInput}
@@ -596,7 +601,7 @@ function ImageManagerContent() {
                             </Button>
                           </div>
                           {allTags.filter((t) => !(item.tags ?? []).includes(t)).length > 0 ? (
-                            <div className="flex flex-wrap gap-1 border-t border-stone-100 pt-2">
+                            <div className="flex flex-wrap gap-1 border-t border-border pt-2">
                               {allTags.filter((t) => !(item.tags ?? []).includes(t)).map((tag) => (
                                 <button
                                   key={tag}
@@ -606,7 +611,7 @@ function ImageManagerContent() {
                                     setTagEditTarget(null);
                                   }}
                                 >
-                                  <Badge variant="outline" className="cursor-pointer rounded-md text-[10px] hover:bg-stone-100">
+                                  <Badge variant="outline" className="cursor-pointer rounded-md text-[10px] hover:bg-muted">
                                     {tag}
                                   </Badge>
                                 </button>
@@ -621,16 +626,16 @@ function ImageManagerContent() {
               </div>
             )})}
           </div>
-          <div className="flex items-center justify-end gap-2 border-t border-stone-100 px-4 py-3 text-sm text-stone-500">
-            <span>{"No."} {safePage} / {pageCount} {"Pages, total"} {filteredItems.length} {"open"}</span>
-            <Button variant="outline" size="icon" className="size-9 rounded-lg border-stone-200 bg-white" disabled={safePage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
+          <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3 text-sm text-muted-foreground">
+            <span>Page {safePage} of {pageCount} · {filteredItems.length} images</span>
+            <Button variant="outline" size="icon" className="size-9 rounded-lg border-border bg-card" disabled={safePage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
               <ChevronLeft className="size-4" />
             </Button>
-            <Button variant="outline" size="icon" className="size-9 rounded-lg border-stone-200 bg-white" disabled={safePage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>
+            <Button variant="outline" size="icon" className="size-9 rounded-lg border-border bg-card" disabled={safePage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>
               <ChevronRight className="size-4" />
             </Button>
           </div>
-          {!isLoading && filteredItems.length === 0 ? <div className="px-6 py-14 text-center text-sm text-stone-500">{"No picture found"}</div> : null}
+          {!isLoading && filteredItems.length === 0 ? <div className="px-6 py-14 text-center text-sm text-muted-foreground">{"No picture found"}</div> : null}
         </CardContent>
       </Card>
 
@@ -639,19 +644,19 @@ function ImageManagerContent() {
           <DialogHeader>
             <DialogTitle className="pr-8">{"Confirm deletion"}</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-foreground/80">
             {"Are you sure you want to delete this image? This operation is irreversible."}
           </p>
           {deleteTarget ? (
-            <div className="flex items-center gap-3 overflow-hidden rounded-xl border border-stone-200 bg-stone-50 p-3">
+            <div className="flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-muted p-3">
               <img
                 src={deleteTarget.thumbnail_url || deleteTarget.url}
                 alt=""
                 className="size-16 shrink-0 rounded-lg object-cover"
                 onError={(e) => { if (e.currentTarget.src !== deleteTarget.url) e.currentTarget.src = deleteTarget.url; }}
               />
-              <div className="min-w-0 overflow-hidden text-xs text-stone-500">
-                <div className="truncate font-medium text-stone-700">{deleteTarget.name}</div>
+              <div className="min-w-0 overflow-hidden text-xs text-muted-foreground">
+                <div className="truncate font-medium text-foreground/80">{deleteTarget.name}</div>
                 <div className="truncate">{deleteTarget.created_at}</div>
                 <div>{formatSize(deleteTarget.size)}</div>
               </div>
@@ -681,7 +686,7 @@ function ImageManagerContent() {
           <DialogHeader className="gap-2">
             <DialogTitle>{deleteMode === "filtered" ? "Delete images matching date" : "Delete selected pictures"}</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-foreground/80">
             {"Confirm deletion"} {selectedCount} {"A picture? It cannot be restored after deletion."}
           </p>
           <DialogFooter>
@@ -700,7 +705,7 @@ function ImageManagerContent() {
           <DialogHeader>
             <DialogTitle>{"Delete tag"}</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-foreground/80">
             {"Are you sure you want to delete the label?"} <span className="font-semibold">"{tagDeleteTarget}"</span> {"? The tag will be removed from all images."}
           </p>
           <DialogFooter>
@@ -727,7 +732,7 @@ function ImageManagerContent() {
 export default function ImageManagerPage() {
   const { isCheckingAuth, session } = useAuthGuard(["admin"]);
   if (isCheckingAuth || !session || session.role !== "admin") {
-    return <div className="flex min-h-[40vh] items-center justify-center"><LoaderCircle className="size-5 animate-spin text-stone-400" /></div>;
+    return <div className="flex min-h-[40vh] items-center justify-center"><LoaderCircle className="size-5 animate-spin text-muted-foreground" /></div>;
   }
   return <ImageManagerContent />;
 }

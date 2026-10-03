@@ -173,19 +173,19 @@ export function UserKeysCard() {
 
   return (
     <>
-      <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
+      <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
         <CardContent className="space-y-6 p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-stone-100">
-                <KeyRound className="size-5 text-stone-600" />
+              <div className="flex size-10 items-center justify-center rounded-xl bg-muted">
+                <KeyRound className="size-5 text-foreground/80" />
               </div>
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">{"User key management"}</h2>
-                <p className="text-sm text-stone-500">Create a dedicated key for users. User keys can access image generation but cannot view settings or accounts.</p>
+                <p className="text-sm text-muted-foreground">Create a dedicated key for users. User keys can access image generation but cannot view settings or accounts.</p>
               </div>
             </div>
-            <Button className="h-9 rounded-xl bg-stone-950 px-4 text-white hover:bg-stone-800" onClick={() => setIsDialogOpen(true)}>
+            <Button className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800" onClick={() => setIsDialogOpen(true)}>
               <Plus className="size-4" />
               {"Create user key"}
             </Button>
@@ -194,12 +194,12 @@ export function UserKeysCard() {
           {revealedKey ? (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-900">
               <div className="font-medium">{"The new key will only be shown once, please save it now:"}</div>
-              <div className="mt-3 flex flex-col gap-3 rounded-lg border border-emerald-200 bg-white/80 p-3 md:flex-row md:items-center md:justify-between">
+              <div className="mt-3 flex flex-col gap-3 rounded-lg border border-emerald-200 bg-card/80 p-3 md:flex-row md:items-center md:justify-between">
                 <code className="break-all font-mono text-[13px]">{revealedKey}</code>
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-9 rounded-xl border-emerald-200 bg-white px-4 text-emerald-700"
+                  className="h-9 rounded-xl border-emerald-200 bg-card px-4 text-emerald-700"
                   onClick={() => void handleCopy(revealedKey)}
                 >
                   <Copy className="size-4" />
@@ -211,10 +211,10 @@ export function UserKeysCard() {
 
           {isLoading ? (
             <div className="flex items-center justify-center py-10">
-              <LoaderCircle className="size-5 animate-spin text-stone-400" />
+              <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-xl bg-stone-50 px-6 py-10 text-center text-sm text-stone-500">
+            <div className="rounded-xl bg-muted px-6 py-10 text-center text-sm text-muted-foreground">
               {"There is currently no common user key. Click the button in the upper right corner to create and distribute it to others."}
             </div>
           ) : (
@@ -222,15 +222,15 @@ export function UserKeysCard() {
               {items.map((item) => {
                 const isPending = pendingIds.has(item.id);
                 return (
-                  <div key={item.id} className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white px-4 py-4 md:flex-row md:items-center md:justify-between">
+                  <div key={item.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-4 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0 space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <div className="truncate text-sm font-medium text-stone-800">{item.name}</div>
+                        <div className="truncate text-sm font-medium text-foreground">{item.name}</div>
                         <Badge variant={item.enabled ? "success" : "secondary"} className="rounded-md">
                           {item.enabled ? "Enabled" : "Disabled"}
                         </Badge>
                       </div>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span>{"creation time"} {formatDateTime(item.created_at)}</span>
                         <span>{"Recently used"} {formatDateTime(item.last_used_at)}</span>
                       </div>
@@ -240,7 +240,7 @@ export function UserKeysCard() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-9 rounded-xl border-stone-200 bg-white px-4 text-stone-700"
+                        className="h-9 rounded-xl border-border bg-card px-4 text-foreground/80"
                         onClick={() => openEditDialog(item)}
                         disabled={isPending}
                       >
@@ -250,7 +250,7 @@ export function UserKeysCard() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-9 rounded-xl border-stone-200 bg-white px-4 text-stone-700"
+                        className="h-9 rounded-xl border-border bg-card px-4 text-foreground/80"
                         onClick={() => void handleToggle(item)}
                         disabled={isPending}
                       >
@@ -266,7 +266,7 @@ export function UserKeysCard() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-9 rounded-xl border-rose-200 bg-white px-4 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                        className="h-9 rounded-xl border-rose-200 bg-card px-4 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                         onClick={() => setDeletingItem(item)}
                         disabled={isPending}
                       >
@@ -291,19 +291,19 @@ export function UserKeysCard() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-stone-700">{"name (optional)"}</label>
+            <label className="text-sm font-medium text-foreground/80">{"name (optional)"}</label>
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="For example: Design student A, operating a temporary account"
-              className="h-11 rounded-xl border-stone-200 bg-white"
+              className="h-11 rounded-xl border-border bg-card"
             />
           </div>
           <DialogFooter>
             <Button
               type="button"
               variant="secondary"
-              className="h-10 rounded-xl bg-stone-100 px-5 text-stone-700 hover:bg-stone-200"
+              className="h-10 rounded-xl bg-muted px-5 text-foreground/80 hover:bg-muted"
               onClick={() => setIsDialogOpen(false)}
               disabled={isCreating}
             >
@@ -311,7 +311,7 @@ export function UserKeysCard() {
             </Button>
             <Button
               type="button"
-              className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+              className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
               onClick={() => void handleCreate()}
               disabled={isCreating}
             >
@@ -334,7 +334,7 @@ export function UserKeysCard() {
             <Button
               type="button"
               variant="secondary"
-              className="h-10 rounded-xl bg-stone-100 px-5 text-stone-700 hover:bg-stone-200"
+              className="h-10 rounded-xl bg-muted px-5 text-foreground/80 hover:bg-muted"
               onClick={() => setDeletingItem(null)}
               disabled={deletingItem ? pendingIds.has(deletingItem.id) : false}
             >
@@ -371,23 +371,23 @@ export function UserKeysCard() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-stone-700">{"name"}</label>
+              <label className="text-sm font-medium text-foreground/80">{"name"}</label>
               <Input
                 value={editName}
                 onChange={(event) => setEditName(event.target.value)}
                 placeholder="For example: Design student A, operating a temporary account"
-                className="h-11 rounded-xl border-stone-200 bg-white"
+                className="h-11 rounded-xl border-border bg-card"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-stone-700">{"New private key (optional)"}</label>
+              <label className="text-sm font-medium text-foreground/80">{"New private key (optional)"}</label>
               <Input
                 value={editKey}
                 onChange={(event) => setEditKey(event.target.value)}
                 placeholder="For example: sk-your-custom-user-key"
-                className="h-11 rounded-xl border-stone-200 bg-white font-mono"
+                className="h-11 rounded-xl border-border bg-card font-mono"
               />
-              <p className="text-xs leading-5 text-stone-500">
+              <p className="text-xs leading-5 text-muted-foreground">
                 {"After saving, the old key will become invalid immediately and the new key will take effect. The system still only saves the hash and does not echo the current key."}
               </p>
             </div>
@@ -396,7 +396,7 @@ export function UserKeysCard() {
             <Button
               type="button"
               variant="secondary"
-              className="h-10 rounded-xl bg-stone-100 px-5 text-stone-700 hover:bg-stone-200"
+              className="h-10 rounded-xl bg-muted px-5 text-foreground/80 hover:bg-muted"
               onClick={() => {
                 setEditingItem(null);
                 setEditKey("");
@@ -407,7 +407,7 @@ export function UserKeysCard() {
             </Button>
             <Button
               type="button"
-              className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+              className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
               onClick={() => void handleEdit()}
               disabled={editingItem ? pendingIds.has(editingItem.id) : false}
             >

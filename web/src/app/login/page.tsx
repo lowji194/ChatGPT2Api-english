@@ -47,13 +47,13 @@ export default function LoginPage() {
   if (isCheckingAuth) {
     return (
       <div className="grid min-h-[calc(100vh-1rem)] w-full place-items-center px-4 py-6">
-        <LoaderCircle className="size-5 animate-spin text-stone-400" />
+        <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   return (
-    <div className="relative mx-auto grid min-h-[calc(100dvh-2.5rem)] w-full max-w-[1360px] overflow-hidden rounded-3xl border border-slate-200/70 bg-white/70 shadow-[0_32px_100px_-52px_rgba(30,41,59,0.48)] backdrop-blur-xl lg:min-h-[calc(100dvh-3.5rem)] lg:grid-cols-[1.05fr_0.95fr] dark:border-white/10 dark:bg-slate-950/55">
+    <div className="relative mx-auto grid min-h-[calc(100dvh-2.5rem)] w-full max-w-[1360px] overflow-hidden rounded-3xl border border-slate-200/70 bg-card/70 shadow-[0_32px_100px_-52px_rgba(30,41,59,0.48)] backdrop-blur-xl lg:min-h-[calc(100dvh-3.5rem)] lg:grid-cols-[1.05fr_0.95fr] dark:border-border/10 dark:bg-slate-950/55">
       <HeaderActions className="absolute top-4 right-4 z-20" />
 
       <section className="relative hidden overflow-hidden bg-slate-950 p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
@@ -61,7 +61,7 @@ export default function LoginPage() {
         <div className="absolute inset-0 opacity-[0.13] [background-image:linear-gradient(rgba(255,255,255,.18)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.18)_1px,transparent_1px)] [background-size:48px_48px]" />
 
         <div className="relative flex items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-card/10 ring-1 ring-white/15 backdrop-blur">
             <Bot className="size-5" aria-hidden="true" />
           </span>
           <div>
@@ -71,7 +71,7 @@ export default function LoginPage() {
         </div>
 
         <div className="relative max-w-xl space-y-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-indigo-200 backdrop-blur">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border/10 bg-card/[0.06] px-3 py-1.5 text-xs font-semibold text-indigo-200 backdrop-blur">
             <Sparkles className="size-3.5" aria-hidden="true" />
             Unified AI operations
           </div>
@@ -89,7 +89,7 @@ export default function LoginPage() {
               { icon: ShieldCheck, label: "Secure access" },
               { icon: CheckCircle2, label: "Live status" },
             ].map(({ icon: Icon, label }) => (
-              <div key={label} className="rounded-xl border border-white/10 bg-white/[0.055] p-3.5 backdrop-blur">
+              <div key={label} className="rounded-xl border border-border/10 bg-card/[0.055] p-3.5 backdrop-blur">
                 <Icon className="mb-3 size-4 text-indigo-300" aria-hidden="true" />
                 <p className="text-xs font-semibold text-slate-200">{label}</p>
               </div>

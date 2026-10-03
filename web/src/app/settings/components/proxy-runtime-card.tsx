@@ -37,9 +37,9 @@ export function ProxyRuntimeCard() {
 
   if (isLoadingConfig || !config?.proxy_runtime) {
     return (
-      <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
+      <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
         <CardContent className="flex items-center justify-center p-10">
-          <LoaderCircle className="size-5 animate-spin text-stone-400" />
+          <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
         </CardContent>
       </Card>
     );
@@ -96,24 +96,24 @@ export function ProxyRuntimeCard() {
   };
 
   return (
-    <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
+    <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
       <CardContent className="space-y-5 p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <div className="flex items-center gap-2 text-base font-semibold text-stone-900">
-              <PlugZap className="size-5 text-stone-500" />
+            <div className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <PlugZap className="size-5 text-muted-foreground" />
               {"FlareSolverr Troubleshooting"}
             </div>
-            <p className="mt-1 text-xs leading-6 text-stone-500">
+            <p className="mt-1 text-xs leading-6 text-muted-foreground">
               {"Off by default. Used to obtain clearance after the upstream request encounters Cloudflare interception, and can be retried with the WARP/Privoxy proxy link."}
             </p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-xs ${runtimeEnabled ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-500"}`}>
+          <span className={`rounded-full px-3 py-1 text-xs ${runtimeEnabled ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
             {runtimeEnabled ? "Enabled" : "Disabled"}
           </span>
         </div>
 
-        <div className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs leading-6 text-stone-600">
+        <div className="rounded-xl border border-border bg-muted px-4 py-3 text-xs leading-6 text-foreground/80">
           Proxy priority: account proxy &gt; FlareSolverr proxy &gt; explicit proxy &gt; global proxy. Cookies and cf_clearance values are never returned in plain text by the API.
         </div>
 
@@ -123,7 +123,7 @@ export function ProxyRuntimeCard() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-700 md:col-span-2">
+          <label className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground/80 md:col-span-2">
             <Checkbox
               checked={runtimeEnabled}
               onCheckedChange={(checked) => setProxyRuntimeField("enabled", Boolean(checked))}
@@ -132,13 +132,13 @@ export function ProxyRuntimeCard() {
           </label>
 
           <div className="space-y-2">
-            <label className="text-sm text-stone-700">Outbound mode</label>
+            <label className="text-sm text-foreground/80">Outbound mode</label>
             <Select
               value={runtime.egress_mode}
               onValueChange={(value) => setProxyRuntimeField("egress_mode", value as ProxyRuntimeEgressMode)}
               disabled={!runtimeEnabled}
             >
-              <SelectTrigger className="h-10 rounded-xl border-stone-200 bg-white shadow-none">
+              <SelectTrigger className="h-10 rounded-xl border-border bg-card shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -146,47 +146,47 @@ export function ProxyRuntimeCard() {
                 <SelectItem value="single_proxy">Single proxy/WARP</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-stone-500">{"WARP compose uses single_proxy by default."}</p>
+            <p className="text-xs text-muted-foreground">{"WARP compose uses single_proxy by default."}</p>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-stone-700">Troubleshooting proxy URL</label>
+            <label className="text-sm text-foreground/80">Troubleshooting proxy URL</label>
             <Input
               value={runtime.proxy_url}
               onChange={(event) => setProxyRuntimeField("proxy_url", event.target.value)}
               placeholder="http://privoxy:8118"
-              className="h-10 rounded-xl border-stone-200 bg-white"
+              className="h-10 rounded-xl border-border bg-card"
               disabled={!runtimeEnabled || runtime.egress_mode !== "single_proxy"}
             />
-            <p className="text-xs leading-5 text-stone-500">
+            <p className="text-xs leading-5 text-muted-foreground">
               {"Support http/https/socks5/socks5h, socks5 will be converted to socks5h. With authentication format: protocol://account:password@host:port, you can also directly paste host:port:account:password."}
             </p>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-stone-700">{"Resource proxy URL"}</label>
+            <label className="text-sm text-foreground/80">{"Resource proxy URL"}</label>
             <Input
               value={runtime.resource_proxy_url}
               onChange={(event) => setProxyRuntimeField("resource_proxy_url", event.target.value)}
               placeholder="Leave blank to reuse the troubleshooting proxy"
-              className="h-10 rounded-xl border-stone-200 bg-white"
+              className="h-10 rounded-xl border-border bg-card"
               disabled={!runtimeEnabled || runtime.egress_mode !== "single_proxy"}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-stone-700">{"Reset session status code"}</label>
+            <label className="text-sm text-foreground/80">{"Reset session status code"}</label>
             <Input
               value={runtime.reset_session_status_codes.join(",")}
               onChange={(event) => setProxyRuntimeStatusCodesText(event.target.value)}
               placeholder="403"
-              className="h-10 rounded-xl border-stone-200 bg-white"
+              className="h-10 rounded-xl border-border bg-card"
               disabled={!runtimeEnabled}
             />
-            <p className="text-xs text-stone-500">{"Default 403, only triggered for Cloudflare/challenge errors."}</p>
+            <p className="text-xs text-muted-foreground">{"Default 403, only triggered for Cloudflare/challenge errors."}</p>
           </div>
 
-          <label className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-700">
+          <label className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground/80">
             <Checkbox
               checked={Boolean(runtime.skip_ssl_verify)}
               onCheckedChange={(checked) => setProxyRuntimeField("skip_ssl_verify", Boolean(checked))}
@@ -199,7 +199,7 @@ export function ProxyRuntimeCard() {
             <Button
               type="button"
               variant="outline"
-              className="h-9 rounded-xl border-stone-200 bg-white px-4 text-stone-700"
+              className="h-9 rounded-xl border-border bg-card px-4 text-foreground/80"
               onClick={() => void handleTestRuntimeProxy()}
               disabled={isTestingProxy || !runtimeEnabled}
             >
@@ -217,20 +217,20 @@ export function ProxyRuntimeCard() {
           ) : null}
         </div>
 
-        <div className="space-y-4 rounded-xl border border-stone-200 bg-white px-4 py-3">
+        <div className="space-y-4 rounded-xl border border-border bg-card px-4 py-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-sm font-medium text-stone-800">
-              <Cookie className="size-4 text-stone-500" />
+            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <Cookie className="size-4 text-muted-foreground" />
               Cloudflare Clearance
             </div>
-            <span className={`rounded-full px-3 py-1 text-xs ${clearance.enabled ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-500"}`}>
+            <span className={`rounded-full px-3 py-1 text-xs ${clearance.enabled ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
               {clearance.enabled ? clearanceMode : "disabled"}
             </span>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-sm text-stone-700">{"Clearance mode"}</label>
+              <label className="text-sm text-foreground/80">{"Clearance mode"}</label>
               <Select
                 value={clearanceMode}
                 onValueChange={(value) => {
@@ -240,7 +240,7 @@ export function ProxyRuntimeCard() {
                 }}
                 disabled={!runtimeEnabled}
               >
-                <SelectTrigger className="h-10 rounded-xl border-stone-200 bg-white shadow-none">
+                <SelectTrigger className="h-10 rounded-xl border-border bg-card shadow-none">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -252,74 +252,74 @@ export function ProxyRuntimeCard() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm text-stone-700">FlareSolverr URL</label>
+              <label className="text-sm text-foreground/80">FlareSolverr URL</label>
               <Input
                 value={clearance.flaresolverr_url}
                 onChange={(event) => setProxyRuntimeClearanceField("flaresolverr_url", event.target.value)}
                 placeholder="http://flaresolverr:8191"
-                className="h-10 rounded-xl border-stone-200 bg-white"
+                className="h-10 rounded-xl border-border bg-card"
                 disabled={!runtimeEnabled || clearanceMode !== "flaresolverr"}
               />
             </div>
 
             <div className="space-y-2 md:col-span-2">
-              <label className="text-sm text-stone-700">User-Agent</label>
+              <label className="text-sm text-foreground/80">User-Agent</label>
               <Input
                 value={clearance.user_agent}
                 onChange={(event) => setProxyRuntimeClearanceField("user_agent", event.target.value)}
-                className="h-10 rounded-xl border-stone-200 bg-white font-mono text-xs"
+                className="h-10 rounded-xl border-border bg-card font-mono text-xs"
                 disabled={!runtimeEnabled || clearanceMode === "none"}
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm text-stone-700">{"Timeout seconds"}</label>
+              <label className="text-sm text-foreground/80">{"Timeout seconds"}</label>
               <Input
                 value={String(clearance.timeout_sec)}
                 onChange={(event) => setProxyRuntimeClearanceField("timeout_sec", event.target.value)}
                 placeholder="60"
-                className="h-10 rounded-xl border-stone-200 bg-white"
+                className="h-10 rounded-xl border-border bg-card"
                 disabled={!runtimeEnabled || clearanceMode === "none"}
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm text-stone-700">{"Refresh interval seconds"}</label>
+              <label className="text-sm text-foreground/80">{"Refresh interval seconds"}</label>
               <Input
                 value={String(clearance.refresh_interval)}
                 onChange={(event) => setProxyRuntimeClearanceField("refresh_interval", event.target.value)}
                 placeholder="3600"
-                className="h-10 rounded-xl border-stone-200 bg-white"
+                className="h-10 rounded-xl border-border bg-card"
                 disabled={!runtimeEnabled || clearanceMode === "none"}
               />
             </div>
 
             <div className="space-y-2 md:col-span-2">
-              <label className="text-sm text-stone-700">{"Manual cookies"}</label>
+              <label className="text-sm text-foreground/80">{"Manual cookies"}</label>
               <Textarea
                 value={clearance.cf_cookies}
                 onChange={(event) => setProxyRuntimeClearanceField("cf_cookies", event.target.value)}
                 placeholder="Optional: foo=bar; cf_clearance=..."
-                className="min-h-24 rounded-xl border-stone-200 bg-white font-mono text-xs shadow-none"
+                className="min-h-24 rounded-xl border-border bg-card font-mono text-xs shadow-none"
                 disabled={!runtimeEnabled || clearanceMode !== "manual"}
               />
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-muted-foreground">
                 {hasStoredClearance ? "Cookie/clearance has been saved on the server; leaving it blank will not clear the existing value." : "Leave blank to not use manual cookies."}
               </p>
             </div>
 
             <div className="space-y-2 md:col-span-2">
-              <label className="text-sm text-stone-700">{"alone cf_clearance"}</label>
+              <label className="text-sm text-foreground/80">{"alone cf_clearance"}</label>
               <Input
                 value={clearance.cf_clearance}
                 onChange={(event) => setProxyRuntimeClearanceField("cf_clearance", event.target.value)}
                 placeholder="Optional: fill in only the cf_clearance value"
-                className="h-10 rounded-xl border-stone-200 bg-white font-mono text-xs"
+                className="h-10 rounded-xl border-border bg-card font-mono text-xs"
                 disabled={!runtimeEnabled || clearanceMode !== "manual"}
               />
             </div>
 
-            <label className="flex items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700">
+            <label className="flex items-center gap-3 rounded-xl border border-border bg-muted px-4 py-3 text-sm text-foreground/80">
               <Checkbox
                 checked={Boolean(clearance.warm_up_on_start)}
                 onCheckedChange={(checked) => setProxyRuntimeClearanceField("warm_up_on_start", Boolean(checked))}
@@ -329,12 +329,12 @@ export function ProxyRuntimeCard() {
             </label>
 
             <div className="space-y-2">
-              <label className="text-sm text-stone-700">{"Test target URL"}</label>
+              <label className="text-sm text-foreground/80">{"Test target URL"}</label>
               <Input
                 value={targetUrl}
                 onChange={(event) => setTargetUrl(event.target.value)}
                 placeholder="https://chatgpt.com"
-                className="h-10 rounded-xl border-stone-200 bg-white"
+                className="h-10 rounded-xl border-border bg-card"
                 disabled={!runtimeEnabled || clearanceMode === "none"}
               />
             </div>
@@ -343,7 +343,7 @@ export function ProxyRuntimeCard() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-9 rounded-xl border-stone-200 bg-white px-4 text-stone-700"
+                className="h-9 rounded-xl border-border bg-card px-4 text-foreground/80"
                 onClick={() => void handleTestClearance()}
                 disabled={isTestingClearance || !runtimeEnabled || clearanceMode === "none"}
               >
@@ -365,12 +365,12 @@ export function ProxyRuntimeCard() {
         <div className="flex justify-end">
           <Button
             type="button"
-            className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+            className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
             onClick={() => void saveConfig()}
             disabled={isSavingConfig}
           >
             {isSavingConfig ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-            {"Save configuration"}
+            Save
           </Button>
         </div>
       </CardContent>

@@ -102,16 +102,16 @@ export function ProxySettingsCard() {
   };
 
   return (
-    <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
+    <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
       <CardContent className="space-y-6 p-6">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-stone-100">
-              <Wifi className="size-5 text-stone-600" />
+            <div className="flex size-10 items-center justify-center rounded-xl bg-muted">
+              <Wifi className="size-5 text-foreground/80" />
             </div>
             <div>
               <h2 className="text-lg font-semibold tracking-tight">{"Upstream proxy configuration"}</h2>
-              <p className="text-sm text-stone-500">
+              <p className="text-sm text-muted-foreground">
                 Configure the outbound proxy used for chatgpt.com requests. Sub2API and CPA requests are not affected.
               </p>
             </div>
@@ -120,27 +120,27 @@ export function ProxySettingsCard() {
 
         {isLoading ? (
           <div className="flex items-center justify-center py-10">
-            <LoaderCircle className="size-5 animate-spin text-stone-400" />
+            <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
           </div>
         ) : (
           <div className="space-y-4">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card px-4 py-3">
               <input
                 type="checkbox"
-                className="mt-1 size-4 rounded border-stone-300 text-stone-900 focus:ring-stone-900"
+                className="mt-1 size-4 rounded border-border text-foreground focus:ring-slate-900"
                 checked={formEnabled}
                 onChange={(event) => setFormEnabled(event.target.checked)}
               />
               <div className="space-y-0.5">
-                <div className="text-sm font-medium text-stone-800">{"Enable proxy"}</div>
-                <div className="text-sm text-stone-500">
+                <div className="text-sm font-medium text-foreground">{"Enable proxy"}</div>
+                <div className="text-sm text-muted-foreground">
                   {"After closing, chatgpt.com requests will be connected directly. It will take effect immediately after saving, no need to restart."}
                 </div>
               </div>
             </label>
 
             <div className="space-y-2">
-              <label className="flex items-center gap-1.5 text-sm font-medium text-stone-700">
+              <label className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
                 <PlugZap className="size-3.5" />
                 {"proxy address"}
               </label>
@@ -148,9 +148,9 @@ export function ProxySettingsCard() {
                 value={formUrl}
                 onChange={(event) => setFormUrl(event.target.value)}
                 placeholder="http://user:pass@host:port or socks5://host:port"
-                className="h-11 rounded-xl border-stone-200 bg-white font-mono text-xs"
+                className="h-11 rounded-xl border-border bg-card font-mono text-xs"
               />
-              <div className="text-xs text-stone-400">
+              <div className="text-xs text-muted-foreground">
                 {"support"} <code className="font-mono">http / https / socks4 / socks5 / socks5h</code>。
               </div>
             </div>
@@ -175,7 +175,7 @@ export function ProxySettingsCard() {
 
             <div className="flex items-center gap-2">
               <Button
-                className="h-10 rounded-xl bg-stone-950 px-5 text-white hover:bg-stone-800"
+                className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
                 onClick={() => void handleSave()}
                 disabled={isSaving || !dirty}
               >
@@ -184,7 +184,7 @@ export function ProxySettingsCard() {
               </Button>
               <Button
                 variant="outline"
-                className="h-10 rounded-xl border-stone-200 bg-white px-5 text-stone-700"
+                className="h-10 rounded-xl border-border bg-card px-5 text-foreground/80"
                 onClick={() => void handleTest()}
                 disabled={isTesting}
               >

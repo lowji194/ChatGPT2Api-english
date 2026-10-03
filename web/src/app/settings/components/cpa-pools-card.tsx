@@ -19,21 +19,21 @@ export function CPAPoolsCard() {
   const browseFiles = useSettingsStore((state) => state.browseFiles);
 
   return (
-    <Card className="rounded-2xl border-white/80 bg-white/90 shadow-sm">
+    <Card className="rounded-2xl border-border/80 bg-card/90 shadow-sm">
       <CardContent className="space-y-6 p-6">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-stone-100">
-              <ServerCog className="size-5 text-stone-600" />
+            <div className="flex size-10 items-center justify-center rounded-xl bg-muted">
+              <ServerCog className="size-5 text-foreground/80" />
             </div>
             <div>
               <h2 className="text-lg font-semibold tracking-tight">{"CPA connection management"}</h2>
-              <p className="text-sm text-stone-500">{"First configure the connection, then query the remote account as needed and choose to import it to the local account pool."}</p>
+              <p className="text-sm text-muted-foreground">{"First configure the connection, then query the remote account as needed and choose to import it to the local account pool."}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {pools.length > 0 ? <Badge className="rounded-md px-2.5 py-1">{pools.length} {"connections"}</Badge> : null}
-            <Button className="h-9 rounded-xl bg-stone-950 px-4 text-white hover:bg-stone-800" onClick={openAddDialog}>
+            <Button className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800" onClick={openAddDialog}>
               <Plus className="size-4" />
               {"Add connection"}
             </Button>
@@ -42,14 +42,14 @@ export function CPAPoolsCard() {
 
         {isLoadingPools ? (
           <div className="flex items-center justify-center py-10">
-            <LoaderCircle className="size-5 animate-spin text-stone-400" />
+            <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
           </div>
         ) : pools.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-stone-50 px-6 py-10 text-center">
-            <ServerCog className="size-8 text-stone-300" />
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted px-6 py-10 text-center">
+            <ServerCog className="size-8 text-muted-foreground" />
             <div className="space-y-1">
-              <p className="text-sm font-medium text-stone-600">{"No CPA connection yet"}</p>
-              <p className="text-sm text-stone-400">{"Click \"Add Connection\" to save your CLIProxyAPI information."}</p>
+              <p className="text-sm font-medium text-foreground/80">{"No CPA connection yet"}</p>
+              <p className="text-sm text-muted-foreground">{"Click \"Add Connection\" to save your CLIProxyAPI information."}</p>
             </div>
           </div>
         ) : (
@@ -62,16 +62,16 @@ export function CPAPoolsCard() {
                 : 0;
 
               return (
-                <div key={pool.id} className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3">
+                <div key={pool.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-stone-800">{pool.name || pool.base_url}</div>
-                      <div className="truncate text-xs text-stone-400">{pool.base_url}</div>
+                      <div className="text-sm font-medium text-foreground">{pool.name || pool.base_url}</div>
+                      <div className="truncate text-xs text-muted-foreground">{pool.base_url}</div>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        className="rounded-lg p-2 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700"
+                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground/80"
                         onClick={() => openEditDialog(pool)}
                         disabled={isBusy}
                         title="edit"
@@ -80,7 +80,7 @@ export function CPAPoolsCard() {
                       </button>
                       <button
                         type="button"
-                        className="rounded-lg p-2 text-stone-400 transition hover:bg-rose-50 hover:text-rose-500"
+                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-rose-50 hover:text-rose-500"
                         onClick={() => void deletePool(pool)}
                         disabled={isBusy}
                         title="delete"
@@ -97,7 +97,7 @@ export function CPAPoolsCard() {
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
-                      className="h-8 rounded-lg border-stone-200 bg-white px-3 text-xs text-stone-600"
+                      className="h-8 rounded-lg border-border bg-card px-3 text-xs text-foreground/80"
                       onClick={() => void browseFiles(pool)}
                       disabled={isBusy}
                     >
@@ -111,15 +111,15 @@ export function CPAPoolsCard() {
                   </div>
 
                   {importJob ? (
-                    <div className="space-y-2 rounded-xl bg-stone-50 px-3 py-3">
-                      <div className="text-xs font-medium tracking-[0.16em] text-stone-400 uppercase">{"Import tasks"}</div>
-                      <div className="rounded-lg border border-stone-200 bg-white px-3 py-3">
+                    <div className="space-y-2 rounded-xl bg-muted px-3 py-3">
+                      <div className="text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase">{"Import tasks"}</div>
+                      <div className="rounded-lg border border-border bg-card px-3 py-3">
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-stone-700">
+                            <div className="text-sm font-medium text-foreground/80">
                               {"state"} {importJob.status}{", processed"} {importJob.completed}/{importJob.total}
                             </div>
-                            <div className="truncate text-xs text-stone-400">
+                            <div className="truncate text-xs text-muted-foreground">
                               {"Task"} {importJob.job_id.slice(0, 8)} · {importJob.created_at}
                             </div>
                           </div>
@@ -136,10 +136,10 @@ export function CPAPoolsCard() {
                             {progress}%
                           </Badge>
                         </div>
-                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-stone-200">
-                          <div className="h-full rounded-full bg-stone-900 transition-all" style={{ width: `${progress}%` }} />
+                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-slate-900 transition-all" style={{ width: `${progress}%` }} />
                         </div>
-                        <div className="mt-2 flex flex-wrap gap-2 text-xs text-stone-500">
+                        <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
                           <span>{"New"} {importJob.added}</span>
                           <span>{"jump over"} {importJob.skipped}</span>
                           <span>{"refresh"} {importJob.refreshed}</span>
@@ -154,8 +154,8 @@ export function CPAPoolsCard() {
           </div>
         )}
 
-        <div className="rounded-xl bg-stone-50 px-4 py-3 text-sm leading-6 text-stone-500">
-          <p className="font-medium text-stone-600">{"Instructions for use"}</p>
+        <div className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
+          <p className="font-medium text-foreground/80">{"Instructions for use"}</p>
           <ul className="mt-1 list-inside list-disc space-y-0.5">
             <li>{"After entering the page, it first reads the configured CPA connection in the system."}</li>
             <li>{"After clicking \"Sync\" on a certain connection, the remote account list will be read first and displayed to the front-end for selection."}</li>

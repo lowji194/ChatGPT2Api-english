@@ -8,7 +8,7 @@ export function ThemeToggle() {
       aria-label="Switch theme"
       title="Switch theme"
       variant="circle"
-      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white [&_svg]:size-4"
+      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-card/[0.08] dark:hover:text-white [&_svg]:size-4"
     />
   );
 }

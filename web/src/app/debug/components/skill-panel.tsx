@@ -142,8 +142,8 @@ ${skillEn}
   return (
     <section className="grid items-stretch gap-4 lg:grid-cols-2">
       {versions.map((item) => (
-        <div key={item.title} className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]">
-          <div className="flex flex-col items-start justify-between gap-3 border-b border-slate-200/70 bg-slate-50/80 p-4 sm:flex-row sm:items-center dark:border-white/10 dark:bg-white/[0.03]">
+        <div key={item.title} className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-card shadow-sm dark:border-border/10 dark:bg-card/[0.04]">
+          <div className="flex flex-col items-start justify-between gap-3 border-b border-slate-200/70 bg-slate-50/80 p-4 sm:flex-row sm:items-center dark:border-border/10 dark:bg-card/[0.03]">
             <div className="min-w-0">
               <h2 className="font-medium text-slate-900 dark:text-slate-100">{item.title}</h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{item.desc}</p>
