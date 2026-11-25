@@ -104,7 +104,7 @@ Use account-level proxies when available; otherwise WARP/Privoxy can provide a s
 If this edition saves you time, a coffee from you is wonderful motivation to keep improving and maintaining the project.
 
 <p align="center">
-  <img src="https://theloi.io.vn/pay/QR.png?text=QR+Code" alt="Buy me a coffee QR code" width="240" />
+  <img src="https://raw.githubusercontent.com/lowji194/lowji194/main/assets/donate-qr.svg" alt="Buy me a coffee QR code" width="240" />
 </p>
 
 Support and questions: [Telegram @theloi194](https://t.me/theloi194).
@@ -116,13 +116,3 @@ This edition is based on the upstream work by [basketikun/chatgpt2api](https://g
 ## License
 
 Distributed under the repository's [AGPL-3.0 license](./LICENSE). Retain upstream notices and comply with the license when redistributing modified versions.
-
----
-
-## ☕ Buy me a coffee
-
-Nếu dự án này hữu ích với bạn, hãy mời mình một ly cà phê để ủng hộ việc duy trì và phát triển dự án. Cảm ơn bạn!
-
-<p align="center">
-  <a href="https://raw.githubusercontent.com/lowji194/lowji194/main/assets/donate-qr.svg"><img src="https://raw.githubusercontent.com/lowji194/lowji194/main/assets/donate-qr.svg" width="300" alt="Donate — scan the QR code"></a>
-</p>
