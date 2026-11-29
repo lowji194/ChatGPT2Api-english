@@ -92,6 +92,20 @@ docker compose -f docker-compose.warp.yml up -d --build
 
 Use account-level proxies when available; otherwise WARP/Privoxy can provide a shared upstream route. Keep mail, CPA, and unrelated traffic outside that route unless explicitly required.
 
+## Documentation and compatibility
+
+| Reference | Contents |
+| --- | --- |
+| [Deployment guide](docs/deployment.md) | Deployment and service configuration |
+| [Feature status](docs/feature-status.en.md) | Implemented features and known limitations |
+| [Changelog](CHANGELOG.md) | Version-specific changes |
+
+OpenAI-compatible refers to the exposed API shape, not guaranteed feature parity or official endorsement. The project depends on changing upstream behavior. Evaluate compatibility with non-sensitive test data, use authorized accounts only, and follow service restrictions. Official APIs are recommended for production workloads requiring supported integration and contractual guarantees.
+
+## Troubleshooting
+
+Check the installed version, local service logs and documented configuration first. For authorization errors, review your own credentials and permissions. For quota or rate-limit responses, stop and respect the service limits. Include sanitized logs and a minimal reproduction in an issue; never publish account credentials or conversation data.
+
 ## Security notes
 
 - `config.json`, `.env`, databases, logs, backups, generated frontend builds, and account exports are ignored from Git.
