@@ -118,8 +118,13 @@ Check the installed version, local service logs and documented configuration fir
 If this edition saves you time, a coffee from you is wonderful motivation to keep improving and maintaining the project.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/lowji194/lowji194/main/assets/donate-qr.svg" alt="Buy me a coffee QR code" width="240" />
+  <a href="https://theloi.io.vn/pay/"><img src="https://raw.githubusercontent.com/lowji194/lowji194/main/assets/donate-card.svg" width="100%" alt="Support TheLoi — PayPal, VietinBank, USDT (BEP20)"></a>
 </p>
+
+- **PayPal:** `theloi194@gmail.com`
+- **VietinBank:** `0963159294` — Nguyễn Thế Lợi
+- **USDT (BEP20):** `0x51b43240b2f863a4c3697c710819814c8b39b158`
+- **Donate Page & QR:** [theloi.io.vn/pay](https://theloi.io.vn/pay/)
 
 Support and questions: [Telegram @theloi194](https://t.me/theloi194).
 
@@ -130,11 +135,3 @@ This edition is based on the upstream work by [basketikun/chatgpt2api](https://g
 ## License
 
 Distributed under the repository's [AGPL-3.0 license](./LICENSE). Retain upstream notices and comply with the license when redistributing modified versions.
-
-| Method | Details | Notes |
-| :--- | :--- | :--- |
-| **PayPal** | `theloi194@gmail.com` | International donation |
-| **Bank Transfer (Vietnam)** | **VietinBank** · `0963159294` · **Nguyễn Thế Lợi** | Verify recipient name before sending |
-| **USDT (Crypto)** | `0x51b43240b2f863a4c3697c710819814c8b39b158` | **BNB Smart Chain (BEP20)** only |
-
-> Full details & QR code: [theloi.io.vn/pay](https://theloi.io.vn/pay/)
