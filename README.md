@@ -130,3 +130,11 @@ This edition is based on the upstream work by [basketikun/chatgpt2api](https://g
 ## License
 
 Distributed under the repository's [AGPL-3.0 license](./LICENSE). Retain upstream notices and comply with the license when redistributing modified versions.
+
+| Method | Details | Notes |
+| :--- | :--- | :--- |
+| **PayPal** | `theloi194@gmail.com` | International donation |
+| **Bank Transfer (Vietnam)** | **VietinBank** · `0963159294` · **Nguyễn Thế Lợi** | Verify recipient name before sending |
+| **USDT (Crypto)** | `0x51b43240b2f863a4c3697c710819814c8b39b158` | **BNB Smart Chain (BEP20)** only |
+
+> Full details & QR code: [theloi.io.vn/pay](https://theloi.io.vn/pay/)
