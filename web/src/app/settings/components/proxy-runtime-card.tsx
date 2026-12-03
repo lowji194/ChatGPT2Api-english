@@ -64,10 +64,10 @@ export function ProxyRuntimeCard() {
       if (data.result.ok) {
         toast.success(`Troubleshooting proxy available (${data.result.latency_ms} ms, HTTP ${data.result.status})`);
       } else {
-        toast.error(`Troubleshooting proxy unavailable: ${data.result.error ?? "Unknown error"}`);
+        toast.error(`Troubleshooting proxy unavailable: ${data.result.error ?? "Lỗi không xác định"}`);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Troubleshooting proxy test failed");
+      toast.error(error instanceof Error ? error.message : "Kiểm tra proxy xử lý sự cố thất bại");
     } finally {
       setIsTestingProxy(false);
     }
@@ -89,7 +89,7 @@ export function ProxyRuntimeCard() {
         toast.error(`Clearance acquisition failed: ${data.result.error ?? data.result.status}`);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Test Clearance failed");
+      toast.error(error instanceof Error ? error.message : "Kiểm tra Clearance thất bại");
     } finally {
       setIsTestingClearance(false);
     }
@@ -102,14 +102,14 @@ export function ProxyRuntimeCard() {
           <div>
             <div className="flex items-center gap-2 text-base font-semibold text-foreground">
               <PlugZap className="size-5 text-muted-foreground" />
-              {"FlareSolverr Troubleshooting"}
+              {"Xử lý Cloudflare bằng FlareSolverr"}
             </div>
             <p className="mt-1 text-xs leading-6 text-muted-foreground">
               {"Off by default. Used to obtain clearance after the upstream request encounters Cloudflare interception, and can be retried with the WARP/Privoxy proxy link."}
             </p>
           </div>
           <span className={`rounded-full px-3 py-1 text-xs ${runtimeEnabled ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
-            {runtimeEnabled ? "Enabled" : "Disabled"}
+            {runtimeEnabled ? "Đang bật" : "Đã tắt"}
           </span>
         </div>
 
@@ -119,7 +119,7 @@ export function ProxyRuntimeCard() {
 
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
           <AlertTriangle className="mt-1 size-4 shrink-0" />
-          <span>Before using FlareSolverr mode, make sure FlareSolverr, Privoxy, and WARP are running and configure the URLs for your deployment.</span>
+          <span>Trước khi dùng FlareSolverr, hãy bảo đảm FlareSolverr, Privoxy và WARP đang chạy và đã cấu hình đúng địa chỉ.</span>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -128,11 +128,11 @@ export function ProxyRuntimeCard() {
               checked={runtimeEnabled}
               onCheckedChange={(checked) => setProxyRuntimeField("enabled", Boolean(checked))}
             />
-            {"Enable FlareSolverr troubleshooting"}
+            {"Bật FlareSolverr"}
           </label>
 
           <div className="space-y-2">
-            <label className="text-sm text-foreground/80">Outbound mode</label>
+            <label className="text-sm text-foreground/80">Chế độ kết nối ra ngoài</label>
             <Select
               value={runtime.egress_mode}
               onValueChange={(value) => setProxyRuntimeField("egress_mode", value as ProxyRuntimeEgressMode)}
@@ -142,15 +142,15 @@ export function ProxyRuntimeCard() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="direct">Direct connection</SelectItem>
-                <SelectItem value="single_proxy">Single proxy/WARP</SelectItem>
+                <SelectItem value="direct">Kết nối trực tiếp</SelectItem>
+                <SelectItem value="single_proxy">Một proxy hoặc WARP</SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">{"WARP compose uses single_proxy by default."}</p>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-foreground/80">Troubleshooting proxy URL</label>
+            <label className="text-sm text-foreground/80">URL proxy xử lý sự cố</label>
             <Input
               value={runtime.proxy_url}
               onChange={(event) => setProxyRuntimeField("proxy_url", event.target.value)}
@@ -164,18 +164,18 @@ export function ProxyRuntimeCard() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-foreground/80">{"Resource proxy URL"}</label>
+            <label className="text-sm text-foreground/80">{"URL proxy tài nguyên"}</label>
             <Input
               value={runtime.resource_proxy_url}
               onChange={(event) => setProxyRuntimeField("resource_proxy_url", event.target.value)}
-              placeholder="Leave blank to reuse the troubleshooting proxy"
+              placeholder="Để trống để dùng lại proxy xử lý sự cố"
               className="h-10 rounded-xl border-border bg-card"
               disabled={!runtimeEnabled || runtime.egress_mode !== "single_proxy"}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-foreground/80">{"Reset session status code"}</label>
+            <label className="text-sm text-foreground/80">{"Mã trạng thái đặt lại phiên"}</label>
             <Input
               value={runtime.reset_session_status_codes.join(",")}
               onChange={(event) => setProxyRuntimeStatusCodesText(event.target.value)}
@@ -192,7 +192,7 @@ export function ProxyRuntimeCard() {
               onCheckedChange={(checked) => setProxyRuntimeField("skip_ssl_verify", Boolean(checked))}
               disabled={!runtimeEnabled}
             />
-            {"Skip SSL verification"}
+            {"Bỏ qua kiểm tra SSL"}
           </label>
 
           <div className="flex items-end justify-end">
@@ -212,7 +212,7 @@ export function ProxyRuntimeCard() {
             <div className={`rounded-xl border px-3 py-2 text-xs leading-6 md:col-span-2 ${proxyResult.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>
               {proxyResult.ok
                 ? `Proxy available: HTTP ${proxyResult.status}, time ${proxyResult.latency_ms} ms, source ${proxyResult.proxy_source ?? "unknown"}`
-                : `Proxy unavailable: ${proxyResult.error ?? "Unknown error"} (took ${proxyResult.latency_ms} ms)`}
+                : `Proxy unavailable: ${proxyResult.error ?? "Lỗi không xác định"} (took ${proxyResult.latency_ms} ms)`}
             </div>
           ) : null}
         </div>
@@ -230,7 +230,7 @@ export function ProxyRuntimeCard() {
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-sm text-foreground/80">{"Clearance mode"}</label>
+              <label className="text-sm text-foreground/80">{"Chế độ Clearance"}</label>
               <Select
                 value={clearanceMode}
                 onValueChange={(value) => {
@@ -244,8 +244,8 @@ export function ProxyRuntimeCard() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Disabled</SelectItem>
-                  <SelectItem value="manual">{"Manual cookies"}</SelectItem>
+                  <SelectItem value="none">Đã tắt</SelectItem>
+                  <SelectItem value="manual">{"Cookie thủ công"}</SelectItem>
                   <SelectItem value="flaresolverr">FlareSolverr</SelectItem>
                 </SelectContent>
               </Select>
@@ -273,7 +273,7 @@ export function ProxyRuntimeCard() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm text-foreground/80">{"Timeout seconds"}</label>
+              <label className="text-sm text-foreground/80">{"Thời gian chờ (giây)"}</label>
               <Input
                 value={String(clearance.timeout_sec)}
                 onChange={(event) => setProxyRuntimeClearanceField("timeout_sec", event.target.value)}
@@ -284,7 +284,7 @@ export function ProxyRuntimeCard() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm text-foreground/80">{"Refresh interval seconds"}</label>
+              <label className="text-sm text-foreground/80">{"Chu kỳ làm mới (giây)"}</label>
               <Input
                 value={String(clearance.refresh_interval)}
                 onChange={(event) => setProxyRuntimeClearanceField("refresh_interval", event.target.value)}
@@ -295,11 +295,11 @@ export function ProxyRuntimeCard() {
             </div>
 
             <div className="space-y-2 md:col-span-2">
-              <label className="text-sm text-foreground/80">{"Manual cookies"}</label>
+              <label className="text-sm text-foreground/80">{"Cookie thủ công"}</label>
               <Textarea
                 value={clearance.cf_cookies}
                 onChange={(event) => setProxyRuntimeClearanceField("cf_cookies", event.target.value)}
-                placeholder="Optional: foo=bar; cf_clearance=..."
+                placeholder="Không bắt buộc: foo=bar; cf_clearance=..."
                 className="min-h-24 rounded-xl border-border bg-card font-mono text-xs shadow-none"
                 disabled={!runtimeEnabled || clearanceMode !== "manual"}
               />
@@ -313,7 +313,7 @@ export function ProxyRuntimeCard() {
               <Input
                 value={clearance.cf_clearance}
                 onChange={(event) => setProxyRuntimeClearanceField("cf_clearance", event.target.value)}
-                placeholder="Optional: fill in only the cf_clearance value"
+                placeholder="Không bắt buộc: chỉ nhập giá trị cf_clearance"
                 className="h-10 rounded-xl border-border bg-card font-mono text-xs"
                 disabled={!runtimeEnabled || clearanceMode !== "manual"}
               />
@@ -325,11 +325,11 @@ export function ProxyRuntimeCard() {
                 onCheckedChange={(checked) => setProxyRuntimeClearanceField("warm_up_on_start", Boolean(checked))}
                 disabled={!runtimeEnabled || clearanceMode === "none"}
               />
-              {"Warm up Clearance at startup"}
+              {"Khởi tạo Clearance khi chạy dịch vụ"}
             </label>
 
             <div className="space-y-2">
-              <label className="text-sm text-foreground/80">{"Test target URL"}</label>
+              <label className="text-sm text-foreground/80">{"URL kiểm tra"}</label>
               <Input
                 value={targetUrl}
                 onChange={(event) => setTargetUrl(event.target.value)}
@@ -348,14 +348,14 @@ export function ProxyRuntimeCard() {
                 disabled={isTestingClearance || !runtimeEnabled || clearanceMode === "none"}
               >
                 {isTestingClearance ? <LoaderCircle className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
-                {"Test Clearance"}
+                {"Kiểm tra Clearance"}
               </Button>
             </div>
 
             {clearanceResult ? (
               <div className={`rounded-xl border px-3 py-2 text-xs leading-6 md:col-span-2 ${clearanceResult.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>
                 {clearanceResult.ok
-                  ? `Clearance available: ${clearanceResult.has_cookies ? "Cookie obtained" : "No cookies"}, takes ${clearanceResult.latency_ms} ms`
+                  ? `Clearance available: ${clearanceResult.has_cookies ? "Đã lấy cookie" : "Chưa có cookie"}, takes ${clearanceResult.latency_ms} ms`
                   : `Clearance not available: ${clearanceResult.error ?? clearanceResult.status} (took ${clearanceResult.latency_ms} ms)`}
               </div>
             ) : null}

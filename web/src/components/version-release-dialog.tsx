@@ -43,7 +43,7 @@ export function VersionReleaseDialog({ className }: { className?: string }) {
           className,
         )}
         onClick={openReleaseModal}
-        title="View version updates"
+        title="Xem thông tin phiên bản"
       >
         v{webConfig.appVersion}
         {hasNewVersion ? (
@@ -53,12 +53,12 @@ export function VersionReleaseDialog({ className }: { className?: string }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[min(94vw,680px)] rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Release notes</DialogTitle>
+            <DialogTitle>Thông tin phiên bản</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
-            <VersionCard label="Current version" value={webConfig.appVersion} />
+            <VersionCard label="Phiên bản hiện tại" value={webConfig.appVersion} />
             <VersionCard
-              label="Latest version"
+              label="Phiên bản mới nhất"
               value={latestVersion}
               action={
                 <button
@@ -66,7 +66,7 @@ export function VersionReleaseDialog({ className }: { className?: string }) {
                   className="text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground/80 hover:underline dark:hover:text-slate-200"
                   onClick={() => void checkLatestRelease(true)}
                 >
-                  {checking ? "Checking..." : "Check for updates"}
+                  {checking ? "Đang kiểm tra..." : "Kiểm tra cập nhật"}
                 </button>
               }
             />
@@ -76,11 +76,11 @@ export function VersionReleaseDialog({ className }: { className?: string }) {
               <div key={release.version} className="border-l border-border pl-4 dark:border-border/10">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-foreground dark:text-slate-100">
-                    {release.version === "Unreleased" ? "Unpublished" : release.version}
+                    {release.version === "Unreleased" ? "Chưa phát hành" : release.version}
                   </span>
                   <span className="text-xs text-muted-foreground dark:text-muted-foreground">{release.date}</span>
-                  {release.version === latestVersion ? <Badge variant="success">Latest</Badge> : null}
-                  {release.version === webConfig.appVersion ? <Badge variant="outline">Current</Badge> : null}
+                  {release.version === latestVersion ? <Badge variant="success">Mới nhất</Badge> : null}
+                  {release.version === webConfig.appVersion ? <Badge variant="outline">Hiện tại</Badge> : null}
                 </div>
                 <div className="mt-2 space-y-1.5">
                   {release.items.map((item, index) => (
@@ -96,7 +96,7 @@ export function VersionReleaseDialog({ className }: { className?: string }) {
             ))}
           </div>
           <Button variant="outline" size="sm" asChild>
-            <a href="https://github.com/basketikun/chatgpt2api" target="_blank" rel="noreferrer">
+            <a href="https://github.com/lowji194/ChatGPT2Api-english" target="_blank" rel="noreferrer">
               View project on GitHub
             </a>
           </Button>

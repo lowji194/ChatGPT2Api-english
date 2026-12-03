@@ -132,7 +132,7 @@ export function ChatPanel() {
     <div className="grid h-full min-h-0 gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
       <section className="flex min-h-0 flex-col lg:border-r lg:border-border/70 lg:pr-8 dark:lg:border-border/10">
         <div className="border-b border-border/70 pb-3 dark:border-border/10">
-          <h2 className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">{"ask"}</h2>
+          <h2 className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">{"Câu hỏi"}</h2>
         </div>
         <div className="min-h-0 flex-1 space-y-4 overflow-auto pt-4">
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
@@ -141,30 +141,30 @@ export function ChatPanel() {
               <Input id="chat-model" value={model} onChange={(event) => setModel(event.target.value)} className="rounded-md border-border/70 bg-transparent shadow-none dark:border-border/10" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="chat-reasoning-effort">{"thinking intensity"}</Label>
+              <Label htmlFor="chat-reasoning-effort">{"Mức suy luận"}</Label>
               <Select value={reasoningEffort || "default"} onValueChange={(value) => setReasoningEffort(value === "default" ? "" : value)}>
                 <SelectTrigger id="chat-reasoning-effort" className="h-10 rounded-md border-border/70 bg-transparent shadow-none dark:border-border/10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="default">{"default"}</SelectItem>
-                  <SelectItem value="low">{"Low"}</SelectItem>
-                  <SelectItem value="medium">{"middle"}</SelectItem>
-                  <SelectItem value="high">{"high"}</SelectItem>
-                  <SelectItem value="xhigh">{"super high"}</SelectItem>
+                  <SelectItem value="low">{"Thấp"}</SelectItem>
+                  <SelectItem value="medium">{"Trung bình"}</SelectItem>
+                  <SelectItem value="Cao">{"Cao"}</SelectItem>
+                  <SelectItem value="xhigh">{"Rất cao"}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="chat-input">Message</Label>
+            <Label htmlFor="chat-input">Tin nhắn</Label>
             <Textarea id="chat-input" value={input} onChange={(event) => setInput(event.target.value)} className="min-h-32 rounded-md border-border/70 bg-transparent shadow-none dark:border-border/10" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="chat-images">{"picture"}</Label>
+            <Label htmlFor="chat-images">{"Hình ảnh"}</Label>
             <label htmlFor="chat-images" className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted/70 px-3 py-3 text-sm text-foreground/80 transition hover:border-border hover:bg-muted dark:border-border/10 dark:bg-card/[0.03] dark:text-muted-foreground dark:hover:bg-card/[0.06]">
               <ImagePlus className="size-4" />
-              {"Select picture"}
+              {"Chọn hình ảnh"}
             </label>
             <input id="chat-images" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple className="sr-only" onChange={(event) => {
               void handleImagesChange(event.target.files);
@@ -187,10 +187,10 @@ export function ChatPanel() {
           <div className="flex gap-2">
             <Button size="sm" onClick={() => void sendChat()} disabled={loading || (!input.trim() && !selectedImages.length)}>
               {loading ? <LoaderCircle className="animate-spin" /> : <Send />}
-              {"send"}
+              {"Gửi"}
             </Button>
             <Button size="sm" variant="outline" onClick={clearChat}>
-              {"Clear"}
+              {"Xóa lọc"}
             </Button>
           </div>
           {error ? <div className="rounded-md border border-rose-200 bg-rose-50/60 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-300">{error}</div> : null}
@@ -199,7 +199,7 @@ export function ChatPanel() {
       </section>
       <section className="flex min-h-0 flex-col">
         <div className="border-b border-border/70 pb-3 dark:border-border/10">
-          <h2 className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">{"dialogue"}</h2>
+          <h2 className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">{"Hội thoại"}</h2>
         </div>
         <div className="min-h-0 flex-1 space-y-4 overflow-auto pt-4">
           {messages.length ? messages.map((message, index) => (
@@ -215,7 +215,7 @@ export function ChatPanel() {
               {messageText(message) ? <div className="whitespace-pre-wrap leading-7 text-foreground/80 dark:text-muted-foreground">{messageText(message)}</div> : null}
             </div>
           )) : (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground dark:text-muted-foreground">{"No chat messages yet"}</div>
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground dark:text-muted-foreground">{"Chưa có tin nhắn"}</div>
           )}
         </div>
       </section>

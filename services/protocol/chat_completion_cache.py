@@ -123,6 +123,19 @@ class ChatCompletionCache:
     def _copy(value: Any) -> Any:
         return copy.deepcopy(value)
 
+    @staticmethod
+    def _wait_for_inflight(inflight: InflightCall, timeout_seconds: float) -> Any:
+        deadline = time.monotonic() + max(1.0, float(timeout_seconds))
+        with inflight.condition:
+            while not inflight.done:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("chat completion inflight wait timed out")
+                inflight.condition.wait(timeout=remaining)
+            if inflight.error:
+                raise inflight.error
+            return copy.deepcopy(inflight.value)
+
     def get_or_compute_response(self, key: str, compute: Callable[[], dict[str, Any]]) -> dict[str, Any]:
         settings = self._settings()
         if not settings.get("enabled") or int(settings.get("ttl_seconds") or 0) <= 0:
@@ -145,12 +158,10 @@ class ChatCompletionCache:
                 owner = False
 
         if not owner:
-            with inflight.condition:
-                while not inflight.done:
-                    inflight.condition.wait()
-                if inflight.error:
-                    raise inflight.error
-                return self._copy(inflight.value)
+            return self._wait_for_inflight(
+                inflight,
+                float(settings.get("inflight_wait_timeout_seconds") or 120),
+            )
 
         try:
             value = compute()
@@ -202,13 +213,11 @@ class ChatCompletionCache:
                 owner = False
 
         if not owner:
-            with inflight.condition:
-                while not inflight.done:
-                    inflight.condition.wait()
-                if inflight.error:
-                    raise inflight.error
-                yield from self._copy(inflight.value)
-                return
+            yield from self._wait_for_inflight(
+                inflight,
+                float(settings.get("inflight_wait_timeout_seconds") or 120),
+            )
+            return
 
         chunks: list[dict[str, Any]] = []
         try:

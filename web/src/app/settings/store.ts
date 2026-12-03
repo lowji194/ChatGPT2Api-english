@@ -29,7 +29,6 @@ import {
   type ProxyRuntimeEgressMode,
   type ProxyRuntimeSettings,
   type SettingsConfig,
-  type ThirdPartyAppsSettings,
 } from "@/lib/api";
 
 export const PAGE_SIZE_OPTIONS = ["50", "100", "200"] as const;
@@ -56,13 +55,6 @@ const DEFAULT_PROXY_RUNTIME: ProxyRuntimeSettings = {
     warm_up_on_start: false,
     has_cf_cookies: false,
     has_cf_clearance: false,
-  },
-};
-
-const DEFAULT_THIRD_PARTY_APPS: ThirdPartyAppsSettings = {
-  infinite_canvas: {
-    enabled: false,
-    url: "https://canvas.best",
   },
 };
 
@@ -104,19 +96,6 @@ function normalizeProxyRuntime(value: unknown): ProxyRuntimeSettings {
       warm_up_on_start: Boolean(clearanceSource.warm_up_on_start),
       has_cf_cookies: Boolean(clearanceSource.has_cf_cookies),
       has_cf_clearance: Boolean(clearanceSource.has_cf_clearance),
-    },
-  };
-}
-
-function normalizeThirdPartyApps(value: unknown): ThirdPartyAppsSettings {
-  const source = typeof value === "object" && value !== null ? value as Partial<ThirdPartyAppsSettings> : {};
-  const canvas: Partial<ThirdPartyAppsSettings["infinite_canvas"]> = typeof source.infinite_canvas === "object" && source.infinite_canvas
-    ? source.infinite_canvas
-    : {};
-  return {
-    infinite_canvas: {
-      enabled: Boolean(canvas.enabled),
-      url: String(canvas.url || DEFAULT_THIRD_PARTY_APPS.infinite_canvas.url),
     },
   };
 }
@@ -205,7 +184,6 @@ function normalizeConfig(config: SettingsConfig): SettingsConfig {
       public_base_url: String(imageStorage.public_base_url || ""),
     },
     proxy_runtime: normalizeProxyRuntime(config.proxy_runtime),
-    third_party_apps: normalizeThirdPartyApps(config.third_party_apps),
     backup: {
       ...backup,
       enabled: Boolean(backup.enabled),
@@ -316,7 +294,6 @@ type SettingsStore = {
   setProxyRuntimeField: <K extends keyof ProxyRuntimeSettings>(key: K, value: ProxyRuntimeSettings[K]) => void;
   setProxyRuntimeClearanceField: <K extends keyof ProxyRuntimeSettings["clearance"]>(key: K, value: ProxyRuntimeSettings["clearance"][K]) => void;
   setProxyRuntimeStatusCodesText: (value: string) => void;
-  setInfiniteCanvasField: <K extends keyof ThirdPartyAppsSettings["infinite_canvas"]>(key: K, value: ThirdPartyAppsSettings["infinite_canvas"][K]) => void;
   testImageStorage: () => Promise<void>;
   syncImagesToWebDAV: () => Promise<void>;
   setBackupField: (key: keyof BackupSettings, value: string | boolean) => void;
@@ -379,19 +356,8 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   isStartingImport: false,
 
   initialize: async () => {
-    await Promise.allSettled([get().loadConfig(), get().loadPools()]);
-    const backup = get().config?.backup;
-    const isConfigured = Boolean(
-      String(backup?.account_id || "").trim()
-      && String(backup?.access_key_id || "").trim()
-      && String(backup?.secret_access_key || "").trim()
-      && String(backup?.bucket || "").trim(),
-    );
-    if (isConfigured) {
-      await get().loadBackups();
-    } else {
-      set({ backups: [], isLoadingBackups: false });
-    }
+    await get().loadConfig();
+    set({ pools: [], isLoadingPools: false, backups: [], isLoadingBackups: false });
   },
 
   loadConfig: async () => {
@@ -403,7 +369,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         config: normalized,
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to load system configuration");
+      toast.error(error instanceof Error ? error.message : "Không thể tải cấu hình hệ thống");
     } finally {
       set({ isLoadingConfig: false });
     }
@@ -476,12 +442,6 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
             refresh_interval: Math.max(60, Number(config.proxy_runtime?.clearance?.refresh_interval) || 3600),
           },
         },
-        third_party_apps: {
-          infinite_canvas: {
-            enabled: Boolean(config.third_party_apps?.infinite_canvas?.enabled),
-            url: String(config.third_party_apps?.infinite_canvas?.url || DEFAULT_THIRD_PARTY_APPS.infinite_canvas.url).trim(),
-          },
-        },
         backup: {
           ...(config.backup as BackupSettings),
           account_id: String(config.backup?.account_id || "").trim(),
@@ -497,11 +457,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       set({
         config: normalizeConfig(data.config),
       });
-      window.dispatchEvent(new Event("third-party-apps-updated"));
-      toast.success("Configuration saved");
+      toast.success("Đã lưu cấu hình");
       return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to save system configuration");
+      toast.error(error instanceof Error ? error.message : "Không thể lưu cấu hình hệ thống");
       return false;
     } finally {
       set({ isSavingConfig: false });
@@ -715,27 +674,6 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     });
   },
 
-  setInfiniteCanvasField: (key, value) => {
-    set((state) => {
-      if (!state.config) {
-        return {};
-      }
-      const apps = normalizeThirdPartyApps(state.config.third_party_apps);
-      return {
-        config: {
-          ...state.config,
-          third_party_apps: {
-            ...apps,
-            infinite_canvas: {
-              ...apps.infinite_canvas,
-              [key]: value,
-            },
-          },
-        },
-      };
-    });
-  },
-
   testImageStorage: async () => {
     set({ isTestingImageStorage: true });
     try {
@@ -750,7 +688,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         toast.error(`WebDAV connection failed: ${data.result.error ?? `HTTP ${data.result.status}`}`);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Testing WebDAV failed");
+      toast.error(error instanceof Error ? error.message : "Kiểm tra WebDAV thất bại");
     } finally {
       set({ isTestingImageStorage: false });
     }
@@ -766,7 +704,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       const data = await syncImageStorage();
       toast.success(`Synchronization completed: upload ${data.result.uploaded}, skip ${data.result.skipped}, fail ${data.result.failed}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to sync pictures");
+      toast.error(error instanceof Error ? error.message : "Không thể đồng bộ hình ảnh");
     } finally {
       set({ isSyncingImageStorage: false });
     }
@@ -821,7 +759,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       });
     } catch (error) {
       if (!silent) {
-        toast.error(error instanceof Error ? error.message : "Failed to load backup list");
+        toast.error(error instanceof Error ? error.message : "Không thể tải danh sách sao lưu");
       }
     } finally {
       if (!silent) {
@@ -841,7 +779,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       toast.success(`Backup completed: ${data.result.key}`);
       await get().loadBackups(true);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to perform backup");
+      toast.error(error instanceof Error ? error.message : "Không thể tạo bản sao lưu");
     } finally {
       set({ isRunningBackup: false });
     }
@@ -851,10 +789,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     set({ deletingBackupKey: key });
     try {
       await deleteBackup(key);
-      toast.success("Backup deleted");
+      toast.success("Đã xóa bản sao lưu");
       await get().loadBackups(true);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to delete backup");
+      toast.error(error instanceof Error ? error.message : "Không thể xóa bản sao lưu");
     } finally {
       set({ deletingBackupKey: null });
     }
@@ -870,7 +808,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       const data = await testBackupConnection();
       toast.success(`R2 connection is normal (HTTP ${data.result.status})`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Test backup connection failed");
+      toast.error(error instanceof Error ? error.message : "Kiểm tra kết nối sao lưu thất bại");
     } finally {
       set({ isTestingBackup: false });
     }
@@ -885,7 +823,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       set({ pools: data.pools });
     } catch (error) {
       if (!silent) {
-        toast.error(error instanceof Error ? error.message : "Failed to load CPA connection");
+        toast.error(error instanceof Error ? error.message : "Không thể tải kết nối CPA");
       }
     } finally {
       if (!silent) {
@@ -939,11 +877,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   savePool: async () => {
     const { editingPool, formName, formBaseUrl, formSecretKey } = get();
     if (!formBaseUrl.trim()) {
-      toast.error("Please enter CPA address");
+      toast.error("Vui lòng nhập địa chỉ CPA");
       return;
     }
     if (!editingPool && !formSecretKey.trim()) {
-      toast.error("Please enter Secret Key");
+      toast.error("Vui lòng nhập khóa bí mật");
       return;
     }
 
@@ -956,7 +894,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           secret_key: formSecretKey.trim() || undefined,
         });
         set({ pools: data.pools, dialogOpen: false });
-        toast.success("Connection updated");
+        toast.success("Đã cập nhật kết nối");
       } else {
         const data = await createCPAPool({
           name: formName.trim(),
@@ -964,10 +902,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           secret_key: formSecretKey.trim(),
         });
         set({ pools: data.pools, dialogOpen: false });
-        toast.success("Connection added");
+        toast.success("Đã thêm kết nối");
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Save failed");
+      toast.error(error instanceof Error ? error.message : "Lưu thất bại");
     } finally {
       set({ isSavingPool: false });
     }
@@ -978,9 +916,9 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     try {
       const data = await deleteCPAPool(pool.id);
       set({ pools: data.pools });
-      toast.success("Connection deleted");
+      toast.success("Đã xóa kết nối");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Delete failed");
+      toast.error(error instanceof Error ? error.message : "Xóa thất bại");
     } finally {
       set({ deletingId: null });
     }
@@ -1001,7 +939,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       });
       toast.success(`Read successfully, total ${files.length} remote accounts`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to read remote account");
+      toast.error(error instanceof Error ? error.message : "Không thể đọc tài khoản từ xa");
     } finally {
       set({ loadingFilesId: null });
     }
@@ -1046,7 +984,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       return;
     }
     if (selectedNames.length === 0) {
-      toast.error("Please select the account to import first");
+      toast.error("Vui lòng chọn tài khoản cần nhập");
       return;
     }
 
@@ -1059,9 +997,9 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         ),
         browserOpen: false,
       });
-      toast.success("Import task started");
+      toast.success("Đã bắt đầu tác vụ nhập");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to start import");
+      toast.error(error instanceof Error ? error.message : "Không thể bắt đầu tác vụ nhập");
     } finally {
       set({ isStartingImport: false });
     }

@@ -8,7 +8,6 @@ from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
 from api.support import require_admin, require_identity, resolve_image_base_url
-from services.backup_service import BackupError, backup_service
 from services.config import config
 from services.image_service import (
     compress_images,
@@ -21,7 +20,6 @@ from services.image_service import (
     list_images,
     storage_stats,
 )
-from services.image_storage_service import ImageStorageError, image_storage_service
 from services.image_tags_service import delete_tag, get_all_tags, set_tags
 from services.log_service import log_service
 from services.proxy_service import proxy_settings, test_clearance, test_proxy
@@ -54,8 +52,6 @@ class ImageTagsRequest(BaseModel):
 
 class LogDeleteRequest(BaseModel):
     ids: list[str] = []
-class BackupDeleteRequest(BaseModel):
-    key: str = ""
 
 
 def create_router(app_version: str) -> APIRouter:
@@ -80,11 +76,6 @@ def create_router(app_version: str) -> APIRouter:
     async def get_settings(authorization: str | None = Header(default=None)):
         require_admin(authorization)
         return {"config": config.get()}
-
-    @router.get("/api/third-party-apps")
-    async def get_third_party_apps(authorization: str | None = Header(default=None)):
-        require_identity(authorization)
-        return {"third_party_apps": config.get_third_party_apps_settings()}
 
     @router.post("/api/settings")
     async def save_settings(body: SettingsUpdateRequest, authorization: str | None = Header(default=None)):
@@ -128,9 +119,24 @@ def create_router(app_version: str) -> APIRouter:
         return get_image_download_response(image_path)
 
     @router.get("/api/logs")
-    async def get_logs(type: str = "", start_date: str = "", end_date: str = "", authorization: str | None = Header(default=None)):
+    async def get_logs(
+        type: str = "",
+        start_date: str = "",
+        end_date: str = "",
+        status: str = "",
+        q: str = "",
+        authorization: str | None = Header(default=None),
+    ):
         require_admin(authorization)
-        return {"items": log_service.list(type=type.strip(), start_date=start_date.strip(), end_date=end_date.strip())}
+        return {
+            "items": log_service.list(
+                type=type.strip(),
+                start_date=start_date.strip(),
+                end_date=end_date.strip(),
+                status=status.strip(),
+                q=q.strip(),
+            )
+        }
 
     @router.post("/api/logs/delete")
     async def delete_logs(body: LogDeleteRequest, authorization: str | None = Header(default=None)):
@@ -175,84 +181,6 @@ def create_router(app_version: str) -> APIRouter:
             "backend": storage.get_backend_info(),
             "health": storage.health_check(),
         }
-
-    @router.post("/api/backup/test")
-    async def test_backup_connection(authorization: str | None = Header(default=None)):
-        require_admin(authorization)
-        try:
-            return {"result": await run_in_threadpool(backup_service.test_connection)}
-        except BackupError as exc:
-            raise HTTPException(status_code=400, detail={"error": str(exc)}) from exc
-
-    @router.post("/api/image-storage/test")
-    async def test_image_storage_endpoint(authorization: str | None = Header(default=None)):
-        require_admin(authorization)
-        return {"result": await run_in_threadpool(image_storage_service.test_webdav)}
-
-    @router.post("/api/image-storage/sync")
-    async def sync_image_storage_endpoint(authorization: str | None = Header(default=None)):
-        require_admin(authorization)
-        try:
-            return {"result": await run_in_threadpool(image_storage_service.sync_all)}
-        except ImageStorageError as exc:
-            raise HTTPException(status_code=400, detail={"error": str(exc)}) from exc
-
-    @router.get("/api/backups")
-    async def get_backups(authorization: str | None = Header(default=None)):
-        require_admin(authorization)
-        try:
-            return {
-                "items": await run_in_threadpool(backup_service.list_backups),
-                "state": backup_service.get_status(),
-                "settings": backup_service.get_settings(),
-            }
-        except BackupError as exc:
-            raise HTTPException(status_code=400, detail={"error": str(exc)}) from exc
-
-    @router.post("/api/backups/run")
-    async def run_backup_endpoint(authorization: str | None = Header(default=None)):
-        require_admin(authorization)
-        try:
-            return {"result": await run_in_threadpool(backup_service.run_backup)}
-        except BackupError as exc:
-            raise HTTPException(status_code=400, detail={"error": str(exc)}) from exc
-
-    @router.post("/api/backups/delete")
-    async def delete_backup_endpoint(body: BackupDeleteRequest, authorization: str | None = Header(default=None)):
-        require_admin(authorization)
-        try:
-            await run_in_threadpool(backup_service.delete_backup, body.key)
-            return {"ok": True}
-        except BackupError as exc:
-            raise HTTPException(status_code=400, detail={"error": str(exc)}) from exc
-
-    @router.get("/api/backups/detail")
-    async def get_backup_detail(key: str = "", authorization: str | None = Header(default=None)):
-        require_admin(authorization)
-        try:
-            return {"item": await run_in_threadpool(backup_service.get_backup_detail, key)}
-        except BackupError as exc:
-            raise HTTPException(status_code=400, detail={"error": str(exc)}) from exc
-
-    @router.get("/api/backups/download")
-    async def download_backup_endpoint(key: str = "", authorization: str | None = Header(default=None)):
-        require_admin(authorization)
-        try:
-            item = await run_in_threadpool(backup_service.download_backup, key)
-        except BackupError as exc:
-            raise HTTPException(status_code=400, detail={"error": str(exc)}) from exc
-        filename = str(item.get("name") or "backup.bin")
-        quoted = quote(filename)
-        headers = {
-            "Content-Disposition": f"attachment; filename*=UTF-8''{quoted}",
-            "Content-Length": str(int(item.get("size") or 0)),
-        }
-        return Response(
-            content=bytes(item.get("payload") or b""),
-            media_type=str(item.get("content_type") or "application/octet-stream"),
-            headers=headers,
-        )
-
 
     @router.get("/api/images/tags")
     async def list_image_tags(authorization: str | None = Header(default=None)):
@@ -312,51 +240,51 @@ def create_router(app_version: str) -> APIRouter:
         if format == "json":
             return stats_json
         return HTMLResponse(f"""<!DOCTYPE html>
-<html lang="zh">
+<html lang="vi">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>号池健康监控 - chatgpt2api</title>
+<title>Trạng thái hệ thống - GPT Control</title>
 <style>
 *{{margin:0;padding:0;box-sizing:border-box}}
-body{{font-family:system-ui,-apple-system,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh}}
-.header{{background:#1a1d27;border-bottom:1px solid #2a2d3a;padding:16px 24px;display:flex;justify-content:space-between;align-items:center}}
+body{{font-family:Inter,system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top right,#dbeafe 0,transparent 35%),#f8fafc;color:#0f172a;min-height:100vh}}
+.header{{background:#0f172a;color:#fff;border-bottom:1px solid #1e293b;padding:20px 28px;display:flex;justify-content:space-between;align-items:center}}
 .header h1{{font-size:20px}}
 .status-dot{{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}}
 .status-ok{{background:#22c55e;box-shadow:0 0 8px #22c55e88}}
 .status-degraded{{background:#f59e0b;box-shadow:0 0 8px #f59e0b88}}
 .container{{max-width:960px;margin:0 auto;padding:24px}}
 .cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px}}
-.card{{background:#1a1d27;border:1px solid #2a2d3a;border-radius:10px;padding:16px}}
+.card{{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(15,23,42,.05)}}
 .card .value{{font-size:28px;font-weight:700;margin:4px 0}}
-.card .label{{font-size:13px;color:#94a3b8}}
-.green{{color:#22c55e}}.yellow{{color:#f59e0b}}.red{{color:#ef4444}}.blue{{color:#6c63ff}}
-table{{width:100%;border-collapse:collapse;background:#1a1d27;border:1px solid #2a2d3a;border-radius:10px;overflow:hidden}}
-th{{background:#242836;font-weight:600;text-align:left;padding:10px 12px;font-size:12px;color:#94a3b8;text-transform:uppercase}}
-td{{padding:8px 12px;border-top:1px solid #2a2d3a;font-size:14px}}tr:hover td{{background:rgba(108,99,255,.05)}}
-.api-url{{font-family:monospace;font-size:12px;color:#6c63ff}}
+.card .label{{font-size:13px;color:#64748b}}
+.green{{color:#059669}}.yellow{{color:#d97706}}.red{{color:#dc2626}}.blue{{color:#2563eb}}
+table{{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.05)}}
+th{{background:#f1f5f9;font-weight:700;text-align:left;padding:12px 14px;font-size:12px;color:#64748b;text-transform:uppercase}}
+td{{padding:10px 14px;border-top:1px solid #e2e8f0;font-size:14px}}tr:hover td{{background:#eff6ff}}
+.api-url{{font-family:monospace;font-size:12px;color:#2563eb}}
 .refresh{{font-size:12px;color:#64748b;text-align:center;margin-top:24px}}
 </style>
 <meta http-equiv="refresh" content="30">
 </head>
 <body>
 <div class="header">
-<h1><span class="status-dot {'status-ok' if healthy else 'status-degraded'}"></span>号池健康监控</h1>
-<div style="font-size:13px;color:#94a3b8">v{app_version} · 30s 自动刷新</div>
+<h1><span class="status-dot {'status-ok' if healthy else 'status-degraded'}"></span>Trạng thái hệ thống</h1>
+<div style="font-size:13px;color:#94a3b8">v{app_version} · Tự làm mới sau 30 giây</div>
 </div>
 <div class="container">
 <div class="cards">
-<div class="card"><div class="label">号池状态</div><div class="value {'green' if healthy else 'yellow'}">{'正常' if healthy else '异常'}</div></div>
-<div class="card"><div class="label">当前账号</div><div class="value blue">{stats['total']}</div></div>
-<div class="card"><div class="label">累计入库</div><div class="value">{stats['cumulative_total']}</div></div>
-<div class="card"><div class="label">可用账号</div><div class="value green">{stats['active']}</div></div>
-<div class="card"><div class="label">剩余额度</div><div class="value">{stats['total_quota']}</div></div>
-<div class="card"><div class="label">限流</div><div class="value yellow">{stats['limited']}</div></div>
-<div class="card"><div class="label">异常</div><div class="value red">{stats['abnormal']}</div></div>
-<div class="card"><div class="label">禁用</div><div class="value">{stats['disabled']}</div></div>
-<div class="card"><div class="label">成功/失败</div><div class="value">{stats['total_success']}<span style="font-size:18px;color:#94a3b8">/</span><span class="red">{stats['total_fail']}</span></div></div>
+<div class="card"><div class="label">Tình trạng kho tài khoản</div><div class="value {'green' if healthy else 'yellow'}">{'Ổn định' if healthy else 'Cần kiểm tra'}</div></div>
+<div class="card"><div class="label">Tổng tài khoản hiện tại</div><div class="value blue">{stats['total']}</div></div>
+<div class="card"><div class="label">Tổng đã nhập</div><div class="value">{stats['cumulative_total']}</div></div>
+<div class="card"><div class="label">Tài khoản khả dụng</div><div class="value green">{stats['active']}</div></div>
+<div class="card"><div class="label">Hạn mức còn lại</div><div class="value">{stats['total_quota']}</div></div>
+<div class="card"><div class="label">Đang giới hạn</div><div class="value yellow">{stats['limited']}</div></div>
+<div class="card"><div class="label">Cần xử lý</div><div class="value red">{stats['abnormal']}</div></div>
+<div class="card"><div class="label">Đã tắt</div><div class="value">{stats['disabled']}</div></div>
+<div class="card"><div class="label">Thành công / Thất bại</div><div class="value">{stats['total_success']}<span style="font-size:18px;color:#94a3b8">/</span><span class="red">{stats['total_fail']}</span></div></div>
 </div>
-<h2 style="margin-bottom:12px;font-size:16px">账号类型分布</h2>
+<h2 style="margin-bottom:12px;font-size:16px">Phân bổ loại tài khoản</h2>
 <table>
-<tr><th>类型</th><th>数量</th></tr>
+<tr><th>Loại</th><th>Số lượng</th></tr>
 {''.join(f'<tr><td>{t}</td><td>{c}</td></tr>' for t,c in sorted(stats['by_type'].items()))}
 </table>
 <div class="refresh">JSON: <span class="api-url">/health?format=json</span></div>

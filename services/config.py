@@ -46,6 +46,7 @@ DEFAULT_CHAT_COMPLETION_CACHE = {
     "normalize_messages": True,
     "drop_adjacent_duplicates": True,
     "drop_assistant_history": False,
+    "inflight_wait_timeout_seconds": 120,
 }
 
 DEFAULT_PROXY_RUNTIME_USER_AGENT = (
@@ -74,14 +75,6 @@ DEFAULT_PROXY_RUNTIME = {
         "warm_up_on_start": False,
     },
 }
-
-DEFAULT_THIRD_PARTY_APPS = {
-    "infinite_canvas": {
-        "enabled": False,
-        "url": "https://canvas.best",
-    },
-}
-
 
 def _normalize_bool(value: object, default: bool = False) -> bool:
     if isinstance(value, str):
@@ -195,6 +188,11 @@ def _normalize_chat_completion_cache_settings(value: object) -> dict[str, object
             source.get("drop_assistant_history"),
             bool(DEFAULT_CHAT_COMPLETION_CACHE["drop_assistant_history"]),
         ),
+        "inflight_wait_timeout_seconds": _normalize_positive_int(
+            source.get("inflight_wait_timeout_seconds"),
+            int(DEFAULT_CHAT_COMPLETION_CACHE["inflight_wait_timeout_seconds"]),
+            1,
+        ),
     }
 
 
@@ -272,17 +270,6 @@ def _normalize_proxy_runtime_settings(value: object) -> dict[str, object]:
                 clearance_source.get("warm_up_on_start"),
                 bool(default_clearance["warm_up_on_start"]),
             ),
-        },
-    }
-
-
-def _normalize_third_party_apps_settings(value: object) -> dict[str, object]:
-    source = value if isinstance(value, dict) else {}
-    canvas_source = source.get("infinite_canvas") if isinstance(source.get("infinite_canvas"), dict) else {}
-    return {
-        "infinite_canvas": {
-            "enabled": _normalize_bool(canvas_source.get("enabled"), False),
-            "url": str(canvas_source.get("url") or DEFAULT_THIRD_PARTY_APPS["infinite_canvas"]["url"]).strip(),
         },
     }
 
@@ -584,7 +571,6 @@ class ConfigStore:
         data["image_storage"] = self.get_image_storage_settings()
         data["chat_completion_cache"] = self.get_chat_completion_cache_settings()
         data["proxy_runtime"] = self.get_public_proxy_runtime_settings()
-        data["third_party_apps"] = self.get_third_party_apps_settings()
         data.pop("auth-key", None)
         return data
 
@@ -606,12 +592,10 @@ class ConfigStore:
             clearance["has_cf_clearance"] = bool(cf_clearance)
         return runtime
 
-    def get_third_party_apps_settings(self) -> dict[str, object]:
-        return _normalize_third_party_apps_settings(self.data.get("third_party_apps"))
-
     def update(self, data: dict[str, object]) -> dict[str, object]:
         next_data = dict(self.data)
         next_data.update(dict(data or {}))
+        next_data.pop("third_party_apps", None)
         if "backup" in next_data:
             next_data["backup"] = _normalize_backup_settings(next_data.get("backup"))
         if "image_storage" in next_data:
@@ -621,8 +605,6 @@ class ConfigStore:
             next_data["chat_completion_cache"] = _normalize_chat_completion_cache_settings(
                 next_data.get("chat_completion_cache")
             )
-        if "third_party_apps" in next_data:
-            next_data["third_party_apps"] = _normalize_third_party_apps_settings(next_data.get("third_party_apps"))
         if "proxy_runtime" in next_data:
             incoming_runtime = next_data.get("proxy_runtime")
             if isinstance(incoming_runtime, dict):

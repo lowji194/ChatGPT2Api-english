@@ -4,7 +4,7 @@ import localforage from "localforage";
 
 import type { ImageModel } from "@/lib/api";
 
-export type ImageConversationMode = "generate" | "edit";
+export type ImageConversationMode = "generate" | "Sửa";
 
 export type StoredReferenceImage = {
   name: string;
@@ -146,7 +146,7 @@ function normalizeTurn(turn: ImageTurn & Record<string, unknown>): ImageTurn {
     id: String(turn.id || `${Date.now()}`),
     prompt: String(turn.prompt || ""),
     model: (turn.model as ImageModel) || "gpt-image-2",
-    mode: turn.mode === "edit" ? "edit" : "generate",
+    mode: turn.mode === "Sửa" ? "Sửa" : "generate",
     referenceImages: getLegacyReferenceImages(turn),
     count: Math.max(1, Number(turn.count || normalizedImages.length || 1)),
     size: typeof turn.size === "string" ? turn.size : "",
@@ -176,7 +176,7 @@ function normalizeConversation(conversation: ImageConversation & Record<string, 
           id: String(conversation.id || `${Date.now()}`),
           prompt: String(conversation.prompt || ""),
           model: (conversation.model as ImageModel) || "gpt-image-2",
-          mode: conversation.mode === "edit" ? "edit" : "generate",
+          mode: conversation.mode === "Sửa" ? "Sửa" : "generate",
           referenceImages: getLegacyReferenceImages(conversation),
           count: Number(conversation.count || 1),
           size: typeof conversation.size === "string" ? conversation.size : "",

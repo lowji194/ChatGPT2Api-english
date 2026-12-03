@@ -17,6 +17,14 @@ const buttonVariants = cva(
           "border border-border bg-card text-card-foreground shadow-sm hover:bg-muted",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        info:
+          "bg-cyan-600 text-white shadow-sm hover:bg-cyan-700 focus-visible:ring-cyan-500/30",
+        success:
+          "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 focus-visible:ring-emerald-500/30",
+        warning:
+          "bg-amber-600 text-white shadow-sm hover:bg-amber-700 focus-visible:ring-amber-500/30",
+        violet:
+          "bg-violet-600 text-white shadow-sm hover:bg-violet-700 focus-visible:ring-violet-500/30",
         ghost:
           "text-muted-foreground hover:bg-muted hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",

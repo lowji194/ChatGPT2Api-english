@@ -54,7 +54,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bg-card text-card-foreground data-[state=open]:animate-in data-[state=closed]:animate-out fixed top-[50%] left-[50%] z-50 grid w-[min(92vw,560px)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border border-border p-5 shadow-2xl duration-200 sm:p-6",
+          "bg-card text-card-foreground data-[state=open]:animate-in data-[state=closed]:animate-out fixed top-[50%] left-[50%] z-[60] grid w-[min(92vw,560px)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border border-border p-5 shadow-2xl duration-200 sm:p-6",
           className,
         )}
         {...props}
@@ -63,7 +63,7 @@ function DialogContent({
         {showCloseButton ? (
           <DialogPrimitive.Close className="absolute top-3 right-3 inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none disabled:pointer-events-none">
             <X className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">Đóng</span>
           </DialogPrimitive.Close>
         ) : null}
       </DialogPrimitive.Content>

@@ -15,15 +15,40 @@ from urllib.parse import urlencode
 from services.config import config
 from services.log_service import (
     LOG_TYPE_ACCOUNT,
+    describe_account_error,
     log_service,
 )
 from services.storage.base import StorageBackend
 from utils.helper import anonymize_token
 
 
+_CREDENTIALS_CACHE: dict = {}
+_CREDENTIALS_CACHE_MTIME: float = 0.0
+
+def get_codex_credentials_map() -> dict:
+    global _CREDENTIALS_CACHE, _CREDENTIALS_CACHE_MTIME
+    try:
+        from services.config import DATA_DIR
+        cred_path = DATA_DIR / "codex_credentials.json"
+        if not cred_path.is_file():
+            return {}
+        mtime = cred_path.stat().st_mtime
+        if _CREDENTIALS_CACHE_MTIME != mtime:
+            _CREDENTIALS_CACHE = json.loads(cred_path.read_text(encoding="utf-8"))
+            _CREDENTIALS_CACHE_MTIME = mtime
+        return _CREDENTIALS_CACHE
+    except Exception:
+        return {}
+
+
 class AccountService:
     """账号池服务，使用 token -> account 的 dict 保存账号。"""
 
+    _ACCOUNT_MATURATION_SECONDS = 0
+    _TRASH_RETENTION = timedelta(days=7)
+    # The rule first went live at 10:20 Asia/Ho_Chi_Minh on 2026-10-24.
+    # Accounts already present before this instant are permanently grandfathered.
+    _ACCOUNT_MATURATION_POLICY_STARTED_AT = datetime(2026, 10, 24, 3, 20, tzinfo=timezone.utc)
     _NEW_ACCOUNT_INVALID_GRACE_SECONDS = 10 * 60
     _INVALID_CONFIRM_SECONDS = 30
     _ACCESS_TOKEN_REFRESH_SKEW_SECONDS = 24 * 60 * 60
@@ -33,10 +58,84 @@ class AccountService:
     _TOKEN_REFRESH_ERROR_BACKOFF_SECONDS = 5 * 60
     _OAUTH_TOKEN_URL = "https://auth.openai.com/oauth/token"
     _OAUTH_CLIENT_ID = "app_2SKx67EdpoN0G6j64rFvigXD"
+    _CODEX_OAUTH_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
     _OAUTH_USER_AGENT = (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         "Chrome/145.0.0.0 Safari/537.36"
+    )
+    # Real released browser versions. One complete profile is selected when an
+    # account is created and persisted unchanged for all subsequent requests.
+    _BROWSER_PROFILES = (
+        {
+            "user-agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"
+            ),
+            "impersonate": "chrome150",
+            "sec-ch-ua": '"Google Chrome";v="150", "Chromium";v="150", "Not_A Brand";v="24"',
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": '"macOS"',
+            "sec-ch-ua-full-version": '"150.0.0.0"',
+            "sec-ch-ua-full-version-list": (
+                '"Google Chrome";v="150.0.0.0", '
+                '"Chromium";v="150.0.0.0", "Not_A Brand";v="24.0.0.0"'
+            ),
+            "sec-ch-ua-platform-version": '"26.0.0"',
+        },
+        {
+            "user-agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/101.0.4951.67 Safari/537.36 Edg/101.0.1210.53"
+            ),
+            "impersonate": "edge101",
+            "sec-ch-ua": '"Microsoft Edge";v="101", "Chromium";v="101", "Not_A Brand";v="24"',
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": '"Windows"',
+            "sec-ch-ua-full-version": '"101.0.1210.53"',
+            "sec-ch-ua-full-version-list": (
+                '"Microsoft Edge";v="101.0.1210.53", '
+                '"Chromium";v="101.0.4951.67", "Not_A Brand";v="24.0.0.0"'
+            ),
+            "sec-ch-ua-platform-version": '"19.0.0"',
+        },
+        {
+            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:147.0) Gecko/20100101 Firefox/147.0",
+            "impersonate": "firefox147",
+            "sec-ch-ua": "",
+            "sec-ch-ua-mobile": "",
+            "sec-ch-ua-platform": "",
+            "sec-ch-ua-full-version": "",
+            "sec-ch-ua-full-version-list": "",
+            "sec-ch-ua-platform-version": "",
+        },
+        {
+            "user-agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+            ),
+            "impersonate": "safari260",
+            "sec-ch-ua": "",
+            "sec-ch-ua-mobile": "",
+            "sec-ch-ua-platform": "",
+            "sec-ch-ua-full-version": "",
+            "sec-ch-ua-full-version-list": "",
+            "sec-ch-ua-platform-version": "",
+        },
+        {
+            "user-agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0.1 Safari/605.1.15"
+            ),
+            "impersonate": "safari2601",
+            "sec-ch-ua": "",
+            "sec-ch-ua-mobile": "",
+            "sec-ch-ua-platform": "",
+            "sec-ch-ua-full-version": "",
+            "sec-ch-ua-full-version-list": "",
+            "sec-ch-ua-platform-version": "",
+        },
     )
 
     # 刷新进度追踪
@@ -52,10 +151,23 @@ class AccountService:
         self._token_refresh_lock = Lock()
         self._image_slot_condition = Condition(self._lock)
         self._index = 0
-        self._accounts = self._load_accounts()
+        self._text_index = 0
+        self._text_cooldowns: dict[str, float] = {}
+        self._loaded_accounts_need_timestamp_backfill = False
+        loaded = self._load_accounts()
+        self._trash = {token: item for token, item in loaded.items() if item.get("trashed_at")}
+        self._accounts = {token: item for token, item in loaded.items() if not item.get("trashed_at")}
+        profiles_changed = False
+        for access_token, account in list(self._accounts.items()):
+            account, changed = self._ensure_browser_profile(account)
+            self._accounts[access_token] = account
+            profiles_changed = profiles_changed or changed
+        if profiles_changed or self._loaded_accounts_need_timestamp_backfill:
+            self._save_accounts()
         self._image_inflight: dict[str, int] = {}
         self._token_aliases: dict[str, str] = {}
         self._cumulative_total = self._load_cumulative_total()
+        self.purge_expired_trash()
 
     def _get_cumulative_file(self) -> Path:
         from services.config import DATA_DIR
@@ -119,14 +231,215 @@ class AccountService:
 
     def _load_accounts(self) -> dict[str, dict]:
         accounts = self.storage.load_accounts()
+        self._loaded_accounts_need_timestamp_backfill = any(
+            isinstance(item, dict)
+            and bool(item.get("access_token") or item.get("accessToken"))
+            and (
+                not item.get("added_at")
+                or "maturation_required" not in item
+            )
+            for item in accounts
+        )
         return {
             normalized["access_token"]: normalized
             for item in accounts
             if (normalized := self._normalize_account(item)) is not None
         }
 
-    def _save_accounts(self) -> None:
-        self.storage.save_accounts(list(self._accounts.values()))
+    def _save_accounts(self, *, allow_empty: bool = False) -> None:
+        snapshot = [*self._accounts.values(), *self._trash.values()]
+        if allow_empty and not snapshot and hasattr(self.storage, "save_accounts_allow_empty"):
+            self.storage.save_accounts_allow_empty(snapshot)
+        else:
+            self.storage.save_accounts(snapshot)
+
+    def _purge_expired_trash_locked(self, now: datetime) -> int:
+        expired = {
+            token: item for token, item in self._trash.items()
+            if (trashed_at := self._parse_time(item.get("trashed_at"))) is not None
+            and trashed_at + self._TRASH_RETENTION <= now
+        }
+        if not expired:
+            return 0
+        for token in expired:
+            self._trash.pop(token)
+        try:
+            self._save_accounts(allow_empty=True)
+        except Exception:
+            self._trash.update(expired)
+            raise
+        return len(expired)
+
+    def purge_expired_trash(self) -> int:
+        with self._lock:
+            return self._purge_expired_trash_locked(datetime.now(timezone.utc))
+
+    def list_trash(self) -> list[dict]:
+        with self._lock:
+            self._purge_expired_trash_locked(datetime.now(timezone.utc))
+            result = []
+            for item in self._trash.values():
+                trashed_at = self._parse_time(item.get("trashed_at"))
+                result.append({
+                    "email": item.get("email"),
+                    "added_at": item.get("added_at"),
+                    "trashed_at": trashed_at.isoformat() if trashed_at else None,
+                    "expires_at": (trashed_at + self._TRASH_RETENTION).isoformat() if trashed_at else None,
+                })
+            return sorted(result, key=lambda item: item["trashed_at"] or "", reverse=True)
+
+    def trash_error_accounts(self, tokens: list[str]) -> int:
+        with self._image_slot_condition:
+            target_set = {self._resolve_access_token_locked(token) for token in tokens if token}
+            moved = {token: self._accounts[token] for token in target_set
+                     if self._accounts.get(token, {}).get("status") == "异常"}
+            if not moved:
+                return 0
+            stamp = datetime.now(timezone.utc).isoformat()
+            for token, item in moved.items():
+                self._trash[token] = {**item, "trashed_at": stamp}
+                self._accounts.pop(token)
+            try:
+                self._save_accounts()
+            except Exception:
+                for token, item in moved.items():
+                    self._trash.pop(token, None)
+                    self._accounts[token] = item
+                raise
+            for token in moved:
+                self._image_inflight.pop(token, None)
+                self._text_cooldowns.pop(token, None)
+            self._token_aliases = {old: new for old, new in self._token_aliases.items()
+                                   if old not in moved and new not in moved}
+            self._image_slot_condition.notify_all()
+            trashed_emails = [str(item.get("email") or "").strip() for item in moved.values() if str(item.get("email") or "").strip()]
+            email_label = ", ".join(trashed_emails[:3]) + (f" (+{len(trashed_emails) - 3})" if len(trashed_emails) > 3 else "")
+            log_service.add_account_event(
+                action="Chuyển vào thùng rác",
+                status="warning",
+                status_label="Đã đưa vào thùng rác",
+                event_code="account_trashed",
+                email=email_label or "-",
+                message=f"Đã chuyển {len(moved)} tài khoản lỗi vào thùng rác (lưu giữ 7 ngày).",
+                source="account_trash",
+                extra={"trashed": len(moved), "emails": trashed_emails},
+            )
+            return len(moved)
+
+    def _find_trash_token_locked(self, item: dict, access_token: str) -> str | None:
+        if access_token in self._trash:
+            return access_token
+        incoming = self._account_identity_keys(item)
+        if not incoming:
+            return None
+        matches = []
+        for token, existing in self._trash.items():
+            keys = self._account_identity_keys(existing)
+            if not incoming.intersection(keys):
+                continue
+            # Never merge identities with conflicting stable account/user IDs.
+            conflict = any(
+                (a := {key for key in incoming if key.startswith(prefix)})
+                and (b := {key for key in keys if key.startswith(prefix)})
+                and not a.intersection(b)
+                for prefix in ("account:", "user:")
+            )
+            if not conflict:
+                matches.append(token)
+        return matches[0] if len(matches) == 1 else None
+
+    @classmethod
+    def _new_browser_profile(cls) -> dict[str, str]:
+        browser = dict(secrets.choice(cls._BROWSER_PROFILES))
+        return {
+            **browser,
+            "oai-device-id": str(uuid.uuid4()),
+            "oai-session-id": str(uuid.uuid4()),
+        }
+
+    @classmethod
+    def _ensure_browser_profile(cls, account: dict) -> tuple[dict, bool]:
+        result = dict(account)
+        raw_fp = result.get("fp")
+        current_fp = {str(key).lower(): str(value) for key, value in raw_fp.items()} if isinstance(raw_fp, dict) else {}
+        cookies = result.get("browser_cookies")
+        normalized_cookies = cookies if isinstance(cookies, list) else []
+        changed = current_fp != raw_fp or normalized_cookies != cookies
+        result["fp"] = current_fp
+        result["browser_cookies"] = normalized_cookies
+        return result, changed
+
+    @staticmethod
+    def _public_account(account: dict) -> dict:
+        result = dict(account)
+        result.pop("browser_cookies", None)
+        usable_at = AccountService._account_usable_at(result)
+        result["usable_at"] = usable_at.isoformat() if usable_at is not None else None
+        result["is_mature"] = AccountService._is_account_mature(result)
+
+        email = str(result.get("email") or "").lower().strip()
+        if email:
+            creds = get_codex_credentials_map()
+            if email in creds:
+                c = creds[email]
+                result["password"] = c.get("password")
+                result["two_factor_secret"] = c.get("two_factor_secret")
+
+        return result
+
+    @staticmethod
+    def _is_chatgpt_cookie_domain(domain: object) -> bool:
+        clean = str(domain or "").strip().lower().lstrip(".")
+        return clean == "chatgpt.com" or clean.endswith(".chatgpt.com")
+
+    @classmethod
+    def _merge_chatgpt_cookies(
+        cls,
+        existing: list[dict[str, object]] | object,
+        incoming: list[dict[str, object]],
+        now: int,
+    ) -> list[dict[str, object]]:
+        merged: dict[tuple[str, str, str], dict[str, object]] = {}
+        base = existing if isinstance(existing, list) else []
+        for item in [*base, *incoming]:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or "").strip()
+            value = str(item.get("value") or "")
+            domain = str(item.get("domain") or "").strip().lower()
+            path = str(item.get("path") or "/").strip() or "/"
+            try:
+                expires = int(float(item.get("expires") or 0))
+            except (TypeError, ValueError):
+                expires = 0
+            if not name or not cls._is_chatgpt_cookie_domain(domain) or (expires and expires <= now):
+                continue
+            merged[(domain, path, name)] = {
+                "name": name,
+                "value": value,
+                "domain": domain,
+                "path": path,
+                "secure": bool(item.get("secure", True)),
+                "expires": expires or None,
+            }
+        return list(merged.values())
+
+    def merge_browser_cookies(self, access_token: str, cookies: list[dict[str, object]]) -> None:
+        if not access_token or not isinstance(cookies, list):
+            return
+        now = int(time.time())
+        with self._lock:
+            access_token = self._resolve_access_token_locked(access_token)
+            current = self._accounts.get(access_token)
+            if current is None:
+                return
+            next_cookies = self._merge_chatgpt_cookies(current.get("browser_cookies"), cookies, now)
+            if next_cookies == current.get("browser_cookies"):
+                return
+            next_account = dict(current)
+            next_account["browser_cookies"] = next_cookies
+            self._accounts[access_token] = next_account
+            self._save_accounts()
 
     @staticmethod
     def _is_image_account_available(account: dict) -> bool:
@@ -134,7 +447,7 @@ class AccountService:
             return False
         if account.get("status") in {"禁用", "限流", "异常"}:
             return False
-        return int(account.get("quota") or 0) > 0
+        return AccountService._is_account_mature(account) and int(account.get("quota") or 0) > 0
 
     @classmethod
     def _account_matches_plan_type(cls, account: dict, plan_type: str | None = None) -> bool:
@@ -239,8 +552,23 @@ class AccountService:
         normalized["last_token_refresh_at"] = normalized.get("last_token_refresh_at") or None
         normalized["last_token_refresh_error"] = normalized.get("last_token_refresh_error") or None
         normalized["last_token_refresh_error_at"] = normalized.get("last_token_refresh_error_at") or None
-        normalized["created_at"] = normalized.get("created_at") or AccountService._now()
+        added_at = normalized.get("added_at") or normalized.get("created_at") or AccountService._now()
+        normalized["added_at"] = added_at
+        # Maturation waiting period disabled: newly added or edited accounts are usable immediately.
+        normalized["maturation_required"] = False
+        # Keep the older field for API/export compatibility. Both fields describe
+        # when the account first entered this local pool and must remain immutable.
+        normalized["created_at"] = normalized.get("created_at") or added_at
         return normalized
+
+    @classmethod
+    def _account_usable_at(cls, account: dict) -> datetime | None:
+        return cls._parse_time(account.get("added_at") or account.get("created_at"))
+
+    @classmethod
+    def _is_account_mature(cls, account: dict, now: datetime | None = None) -> bool:
+        """Maturation wait disabled: all accounts in the pool are immediately usable."""
+        return True
 
     @staticmethod
     def _jwt_exp(access_token: str) -> int:
@@ -314,10 +642,16 @@ class AccountService:
             if account is not None:
                 self._accounts[resolved] = account
                 self._save_accounts()
-        log_service.add(
-            LOG_TYPE_ACCOUNT,
-            "refresh_token 刷新 access_token 失败",
-            {"source": event, "token": anonymize_token(access_token), "error": str(error or "")},
+        email_addr = str((account or {}).get("email") or "").strip() if account is not None else ""
+        log_service.add_account_event(
+            action="Làm mới phiên tự động",
+            status="failed",
+            status_label="Hết hạn phiên",
+            event_code="token_refresh_failed",
+            email=email_addr or anonymize_token(access_token),
+            message=f"Làm mới phiên đăng nhập thất bại: {str(error or 'phiên đã hết hạn hoặc bị thu hồi')}.",
+            source=event,
+            extra={"error": str(error or "")},
         )
 
     def _recent_token_refresh_error(self, account: dict) -> bool:
@@ -350,16 +684,41 @@ class AccountService:
         if anchor is None:
             return now
         due_at = anchor + timedelta(seconds=self._REFRESH_TOKEN_KEEPALIVE_SECONDS)
+        last_error_at = self._parse_time(account.get("last_token_refresh_error_at"))
+        if last_error_at is not None:
+            due_at = max(due_at, last_error_at + timedelta(seconds=self._REFRESH_TOKEN_KEEPALIVE_ERROR_BACKOFF_SECONDS))
         return due_at if due_at <= now else None
+
+    @classmethod
+    def _account_oauth_client_id(cls, account: dict | None) -> str:
+        account = account or {}
+        explicit = str(account.get("oauth_client_id") or "").strip()
+        if explicit:
+            if explicit not in {cls._OAUTH_CLIENT_ID, cls._CODEX_OAUTH_CLIENT_ID}:
+                raise ValueError("unsupported oauth client id")
+            return explicit
+        for key in ("access_token", "id_token"):
+            claims = cls._decode_jwt_payload(str(account.get(key) or ""))
+            for field in ("client_id", "azp", "aud"):
+                value = claims.get(field)
+                if value == cls._CODEX_OAUTH_CLIENT_ID or (
+                    isinstance(value, list) and cls._CODEX_OAUTH_CLIENT_ID in value
+                ):
+                    return cls._CODEX_OAUTH_CLIENT_ID
+        return cls._OAUTH_CLIENT_ID
 
     def _request_access_token_refresh(self, refresh_token: str, account: dict | None = None) -> dict[str, str]:
         from curl_cffi import requests
         from services.proxy_service import proxy_settings
 
+        client_id = self._account_oauth_client_id(account)
+        token_endpoint = str((account or {}).get("oauth_token_endpoint") or self._OAUTH_TOKEN_URL).strip()
+        if token_endpoint != self._OAUTH_TOKEN_URL:
+            raise ValueError("unsupported oauth token endpoint")
         session = requests.Session(**proxy_settings.build_session_kwargs(account=account, impersonate="chrome110", verify=True))
         try:
             response = session.post(
-                self._OAUTH_TOKEN_URL,
+                token_endpoint,
                 headers={
                     "Accept": "application/json",
                     "Content-Type": "application/x-www-form-urlencoded",
@@ -368,7 +727,7 @@ class AccountService:
                 data={
                     "grant_type": "refresh_token",
                     "refresh_token": refresh_token,
-                    "client_id": self._OAUTH_CLIENT_ID,
+                    "client_id": client_id,
                 },
                 timeout=60,
             )
@@ -404,6 +763,9 @@ class AccountService:
                 next_item["refresh_token"] = str(token_data.get("refresh_token") or "").strip()
             if token_data.get("id_token"):
                 next_item["id_token"] = str(token_data.get("id_token") or "").strip()
+            for key in ("oauth_client_id", "oauth_token_endpoint"):
+                if token_data.get(key):
+                    next_item[key] = token_data[key]
             next_item["last_token_refresh_at"] = now
             next_item["last_token_refresh_error"] = None
             next_item["last_token_refresh_error_at"] = None
@@ -427,11 +789,18 @@ class AccountService:
             self._save_accounts()
             self._image_slot_condition.notify_all()
 
-        log_service.add(
-            LOG_TYPE_ACCOUNT,
-            "refresh_token 已刷新 access_token",
-            {"source": event, "token": anonymize_token(new_token), "rotated": rotated},
-        )
+        if rotated or "relogin" in str(event or ""):
+            email_addr = str(account.get("email") or "").strip()
+            log_service.add_account_event(
+                action="Gia hạn phiên đăng nhập",
+                status="success",
+                status_label="Thành công",
+                event_code="token_refreshed",
+                email=email_addr or anonymize_token(new_token),
+                message="Đã làm mới và lưu phiên đăng nhập hợp lệ.",
+                source=event,
+                extra={"rotated": rotated},
+            )
         return new_token
 
     def refresh_access_token(self, access_token: str, *, force: bool = False, event: str = "refresh_access_token") -> str:
@@ -455,7 +824,7 @@ class AccountService:
                 error_str = str(exc or "")
                 self._record_token_refresh_error(active_token, event, error_str)
                 # 如果是 app_session_terminated 错误，尝试密码重新登录
-                if "app_session_terminated" in error_str.lower():
+                if "app_session_terminated" in error_str.lower() and config.data.get("auto_relogin_on_session_terminated", True):
                     # 获取账号信息（email, password）
                     email = str(account.get("email") or "").strip()
                     password = str(account.get("password") or "").strip()
@@ -470,117 +839,178 @@ class AccountService:
                 return active_token
             return self._apply_refreshed_tokens(active_token, token_data, event)
 
+    def _relogin_via_gpm(self, email: str) -> dict[str, Any] | None:
+        from urllib import error as urllib_error, request as urllib_request
+
+        endpoint = str(os.getenv("FLARESOLVERR_GPM_URL") or "http://127.0.0.1:8191").strip().rstrip("/")
+        payload = json.dumps({"email": email, "maxTimeout": 180000}).encode("utf-8")
+        req = urllib_request.Request(
+            f"{endpoint}/sync-account",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib_request.urlopen(req, timeout=210) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib_error.URLError:
+            return None
+        sol = data.get("solution") if isinstance(data, dict) else None
+        lstat = sol.get("login_status") if isinstance(sol, dict) else None
+        if not isinstance(lstat, dict):
+            return {"ok": False, "gpm": True, "error_code": "gpm_invalid_response", "error": "Không nhận được phản hồi hợp lệ từ trình duyệt."}
+        if lstat.get("logged_in"):
+            return {
+                "ok": True,
+                "gpm": True,
+                "recovery_method": str(lstat.get("recovery_method") or ""),
+                "password_updated": bool(lstat.get("password_updated")),
+                "detail_message": str(lstat.get("detail_message") or ""),
+            }
+        if lstat.get("dead") or lstat.get("error_code") == "account_locked":
+            return {
+                "ok": False,
+                "gpm": True,
+                "error_code": "account_locked",
+                "error": "password_verify_failed_403",
+                "detail_message": str(lstat.get("detail_message") or lstat.get("reason") or ""),
+                "detail": {"error": {"code": "account_deactivated", "message": lstat.get("reason", "")}},
+            }
+        return {
+            "ok": False,
+            "gpm": True,
+            "error_code": str(lstat.get("error_code") or ""),
+            "error": str(lstat.get("reason") or "gpm_relogin_failed"),
+            "detail_message": str(lstat.get("detail_message") or ""),
+        }
+
     def _password_re_login_thread(self, access_token: str, email: str, password: str, event: str, progress_id: str | None = None) -> None:
         """密码重新登录线程入口"""
         try:
-            result = self._login_with_password(email, password)
+            gpm_result = self._relogin_via_gpm(email)
+            if gpm_result is not None and gpm_result.get("ok"):
+                refreshed = self.get_account_by_email(email) or {}
+                active_token = str(refreshed.get("access_token") or access_token)
+                self.update_account(active_token, {"status": "正常", "needs_attention": False, "error_source": None, "gpm_last_error": None}, quiet=True)
+                if gpm_result.get("password_updated"):
+                    log_service.add_account_event(
+                        action="Khôi phục & đổi mật khẩu",
+                        status="success",
+                        status_label="Đã đổi mật khẩu",
+                        event_code="password_recovered",
+                        email=email,
+                        message=gpm_result.get("detail_message") or "Đã đăng nhập bằng mã OTP email, tạo mật khẩu mới và cập nhật vào tài khoản.",
+                        source=f"{event}:gpm_relogin",
+                    )
+                else:
+                    log_service.add_account_event(
+                        action="Đăng nhập lại",
+                        status="success",
+                        status_label="Thành công",
+                        event_code="relogin_success",
+                        email=email,
+                        message=gpm_result.get("detail_message") or "Đã đăng nhập lại và cập nhật phiên làm việc thành công.",
+                        source=f"{event}:gpm_relogin",
+                    )
+                if progress_id:
+                    self.update_relogin_progress(progress_id, access_token, "成功")
+                return
+
+            result = gpm_result if gpm_result is not None else self._login_with_password(email, password)
             if result.get("ok"):
-                # 登录成功，更新账号
                 new_access_token = result.get("access_token", "")
                 new_refresh_token = result.get("refresh_token", "")
                 new_id_token = result.get("id_token", "")
-                new_expires_at = result.get("expires_at")
 
-                # 构建 token_data 供 _apply_refreshed_tokens 使用
                 token_data = {
                     "access_token": new_access_token,
                     "refresh_token": new_refresh_token,
                     "id_token": new_id_token,
+                    "oauth_client_id": self._OAUTH_CLIENT_ID,
+                    "oauth_token_endpoint": self._OAUTH_TOKEN_URL,
                 }
-
-                # 使用 _apply_refreshed_tokens 更新账号（处理 token 别名）
                 new_token = self._apply_refreshed_tokens(access_token, token_data, f"{event}:password_relogin")
-
-                # 额外更新 source_type 和 status（静默，避免重复日志）
                 self.update_account(new_token, {
                     "source_type": result.get("source_type", "password"),
                     "status": "正常",
+                    "needs_attention": False,
+                    "error_source": None,
                 }, quiet=True)
 
-                log_service.add(
-                    LOG_TYPE_ACCOUNT,
-                    "Account updated",
-                    {
-                        "source": event,
-                        "old_token": anonymize_token(access_token),
-                        "new_token": anonymize_token(new_access_token),
-                        "email": email,
-                        "status": "成功",
-                    },
+                log_service.add_account_event(
+                    action="Đăng nhập lại",
+                    status="success",
+                    status_label="Thành công",
+                    event_code="relogin_success",
+                    email=email,
+                    message="Đã đăng nhập lại thành công bằng mật khẩu tài khoản.",
+                    source=event,
                 )
                 if progress_id:
                     self.update_relogin_progress(progress_id, access_token, "成功")
             else:
-                # 登录失败
-                error_type = result.get("error", "")
-                if error_type == "password_verify_failed_403" and isinstance(result.get("detail"), dict):
-                    log_service.add(
-                        LOG_TYPE_ACCOUNT,
-                        "Account updated",
-                        {
-                            "source": event,
-                            "token": anonymize_token(access_token),
-                            "email": email,
-                            "status": "失败",
-                            "error": error_type,
-                            "detail": result.get("detail", {}),
-                        },
+                error_type = str(result.get("error") or "")
+                error_code = str(result.get("error_code") or "")
+                detail_msg = str(result.get("detail_message") or "")
+                if error_code == "account_locked" or (error_type == "password_verify_failed_403" and isinstance(result.get("detail"), dict) and (result["detail"].get("error") or {}).get("code") == "account_deactivated"):
+                    self.update_account(access_token, {
+                        "status": "禁用",
+                        "quota": 0,
+                        "error_source": "account_locked",
+                        "gpm_last_error": "account_locked",
+                        "needs_attention": True,
+                    }, quiet=True)
+                    log_service.add_account_event(
+                        action="Đăng nhập lại",
+                        status="failed",
+                        status_label="Khóa tài khoản",
+                        event_code="account_locked",
+                        email=email,
+                        message=detail_msg or "Hệ thống OpenAI báo tài khoản đã bị khóa hoặc vô hiệu hóa vĩnh viễn.",
+                        source=f"{event}:gpm_relogin" if result.get("gpm") else event,
                     )
-                    detail_error = result["detail"].get("error", {})
-                    if isinstance(detail_error, dict) and detail_error.get("code") == "account_deactivated":
-                        # 账号已删除/停用 → 标记为禁用
-                        self.update_account(access_token, {"status": "禁用", "quota": 0}, quiet=True)
-                        account = self.get_account(access_token) or {}
-                        log_service.add(
-                            LOG_TYPE_ACCOUNT,
-                            "账号已停用-标记禁用",
-                            {
-                                "source": event,
-                                "token": anonymize_token(access_token),
-                                "email": email,
-                                "detail": result.get("detail", {}),
-                            },
-                        )
-                        if progress_id:
-                            self.update_relogin_progress(progress_id, access_token, "禁用")
-                    else:
-                        # 永久故障：将账号标记为异常（或自动移除）
-                        self.remove_invalid_token(access_token, f"{event}:password_relogin_failed", quiet=True)
-                        if progress_id:
-                            self.update_relogin_progress(progress_id, access_token, "异常", error_type)
-                else:
-                    log_service.add(
-                        LOG_TYPE_ACCOUNT,
-                        "Account updated",
-                        {
-                            "source": event,
-                            "token": anonymize_token(access_token),
-                            "email": email,
-                            "status": "失败",
-                            "error": error_type,
-                            "detail": result.get("detail", {}),
-                        },
-                    )
-                    # 永久故障：将账号标记为异常（或自动移除）
-                    self.remove_invalid_token(access_token, f"{event}:password_relogin_failed", quiet=True)
                     if progress_id:
-                        self.update_relogin_progress(progress_id, access_token, "异常", error_type)
+                        self.update_relogin_progress(progress_id, access_token, "禁用", "Tài khoản đã bị khóa / vô hiệu hóa")
+                else:
+                    status_label, evt_code, clean_msg = describe_account_error(error_code, detail_msg or error_type)
+                    self.update_account(access_token, {
+                        "status": "异常",
+                        "quota": 0,
+                        "error_source": evt_code,
+                        "gpm_last_error": clean_msg,
+                        "needs_attention": True,
+                    }, quiet=True)
+                    log_service.add_account_event(
+                        action="Đăng nhập lại",
+                        status="failed",
+                        status_label=status_label,
+                        event_code=evt_code,
+                        email=email,
+                        message=clean_msg,
+                        source=f"{event}:gpm_relogin" if result.get("gpm") else event,
+                    )
+                    if progress_id:
+                        self.update_relogin_progress(progress_id, access_token, "异常", clean_msg)
         except Exception as exc:
-            log_service.add(
-                LOG_TYPE_ACCOUNT,
-                "Account updated",
-                {
-                    "source": event,
-                    "token": anonymize_token(access_token),
-                    "email": email,
-                    "status": "异常",
-                    "error": str(exc),
-                },
+            status_label, evt_code, clean_msg = describe_account_error("", str(exc))
+            log_service.add_account_event(
+                action="Đăng nhập lại",
+                status="failed",
+                status_label=status_label,
+                event_code=evt_code,
+                email=email,
+                message=clean_msg,
+                source=event,
             )
-            # 将账号标记为异常（或自动移除）
-            self.remove_invalid_token(access_token, f"{event}:password_relogin_exception", quiet=True)
+            self.update_account(access_token, {
+                "status": "异常",
+                "quota": 0,
+                "error_source": evt_code,
+                "gpm_last_error": clean_msg,
+                "needs_attention": True,
+            }, quiet=True)
             if progress_id:
-                self.update_relogin_progress(progress_id, access_token, "异常", str(exc))
+                self.update_relogin_progress(progress_id, access_token, "异常", clean_msg)
 
     def _login_with_password(self, email: str, password: str) -> dict:
         """通过邮箱+密码登录，返回 {access_token, refresh_token, id_token, ...}"""
@@ -838,7 +1268,8 @@ class AccountService:
             return [
                 token
                 for account in self._accounts.values()
-                if str(account.get("refresh_token") or "").strip()
+                if account.get("status") != "禁用"
+                and str(account.get("refresh_token") or "").strip()
                 and (token := str(account.get("access_token") or "").strip())
                 and self._token_needs_refresh(token)
             ]
@@ -1010,16 +1441,22 @@ class AccountService:
 
             route = model_catalog_service.route_for_model(requested_model)
         with self._lock:
+            now = time.monotonic()
+            self._text_cooldowns = {
+                token: until for token, until in self._text_cooldowns.items() if until > now
+            }
             candidates = [
-                token
+                account
                 for account in self._accounts.values()
                 if account.get("status") not in {"禁用", "异常"}
+                   and self._is_account_mature(account)
                    and (
                        route is None
                        or self._normalize_account_type(account.get("type")) in route.account_types
                    )
                    and (token := account.get("access_token") or "")
                    and token not in excluded
+                   and token not in self._text_cooldowns
             ]
             if not candidates:
                 if route is None or route.allow_anonymous:
@@ -1029,9 +1466,26 @@ class AccountService:
                 raise ModelUnavailableError(
                     f"model {requested_model!r} is not available to any active account"
                 )
-            access_token = candidates[self._index % len(candidates)]
-            self._index += 1
+            by_proxy: dict[str, list[str]] = {}
+            for account in candidates:
+                by_proxy.setdefault(str(account.get("proxy") or "").strip(), []).append(account["access_token"])
+            proxies = list(by_proxy)
+            proxy = proxies[self._text_index % len(proxies)]
+            access_token = by_proxy[proxy][(self._text_index // len(proxies)) % len(by_proxy[proxy])]
+            self._text_index += 1
         return self.refresh_access_token(access_token, event="get_text_access_token") or access_token
+
+    def cooldown_text_account(self, access_token: str, seconds: int | float = 60) -> None:
+        """Temporarily remove a rate-limited account from text round-robin."""
+        if not access_token:
+            return
+        duration = max(5.0, min(float(seconds or 60), 300.0))
+        with self._lock:
+            access_token = self._resolve_access_token_locked(access_token)
+            self._text_cooldowns[access_token] = max(
+                self._text_cooldowns.get(access_token, 0.0),
+                time.monotonic() + duration,
+            )
 
     def mark_text_used(self, access_token: str) -> None:
         if not access_token:
@@ -1050,16 +1504,29 @@ class AccountService:
             self._save_accounts()
 
     def remove_invalid_token(self, access_token: str, event: str, quiet: bool = False) -> bool:
-        if not config.auto_remove_invalid_accounts:
-            self.update_account(access_token, {"status": "异常", "quota": 0}, quiet=quiet)
-            return False
-        removed = bool(self.delete_accounts([access_token])["removed"])
-        if removed:
-            log_service.add(LOG_TYPE_ACCOUNT, "自动移除异常账号",
-                            {"source": event, "token": anonymize_token(access_token)})
-        elif access_token:
-            self.update_account(access_token, {"status": "异常", "quota": 0}, quiet=quiet)
-        return removed
+        if access_token:
+            self.update_account(
+                access_token,
+                {
+                    "status": "异常",
+                    "quota": 0,
+                    "error_source": event,
+                    "needs_attention": True,
+                },
+                quiet=quiet,
+            )
+            acct_obj = self.get_account(access_token) or {}
+            email_addr = str(acct_obj.get("email") or "").strip()
+            log_service.add_account_event(
+                action="Kiểm tra phiên",
+                status="failed",
+                status_label="Cần xử lý",
+                event_code="needs_attention",
+                email=email_addr or anonymize_token(access_token),
+                message="Phiên đăng nhập không còn hợp lệ; đã chuyển tài khoản sang trạng thái Cần xử lý.",
+                source=event,
+            )
+        return False
 
     def get_account(self, access_token: str) -> dict | None:
         if not access_token:
@@ -1078,11 +1545,67 @@ class AccountService:
         with self._lock:
             result = []
             for item in self._accounts.values():
-                account = dict(item)
+                account = self._public_account(item)
                 token = account.get("access_token") or ""
                 account["image_inflight"] = int(self._image_inflight.get(token, 0))
                 result.append(account)
             return result
+
+    def get_account_by_email(self, email: str) -> dict | None:
+        clean_email = str(email or "").strip().lower()
+        if not clean_email:
+            return None
+        with self._lock:
+            for item in self._accounts.values():
+                if str(item.get("email") or "").strip().lower() == clean_email:
+                    return dict(item)
+        return None
+
+    def proxy_assignment_snapshot(self) -> list[dict[str, str]]:
+        """Return only the fields needed by the managed proxy scheduler."""
+        with self._lock:
+            return [
+                {
+                    "access_token": str(item.get("access_token") or ""),
+                    "proxy": str(item.get("proxy") or "").strip(),
+                    "proxy_managed": bool(item.get("proxy_managed")),
+                }
+                for item in self._accounts.values()
+                if str(item.get("access_token") or "").strip()
+            ]
+
+    def apply_proxy_assignments(self, assignments: dict[str, str]) -> int:
+        """Persist fixed per-account proxies in one locked storage write."""
+        changed = 0
+        checked_at = self._now()
+        with self._lock:
+            for token, proxy_url in assignments.items():
+                resolved = self._resolve_access_token_locked(str(token or "").strip())
+                account = self._accounts.get(resolved)
+                proxy_url = str(proxy_url or "").strip()
+                if not account or not proxy_url:
+                    continue
+                if account.get("proxy") != proxy_url or not account.get("proxy_managed"):
+                    account["proxy"] = proxy_url
+                    account["proxy_managed"] = True
+                    changed += 1
+                account["proxy_checked_at"] = checked_at
+            if changed:
+                self._save_accounts()
+        return changed
+
+    def mark_managed_proxies_checked(self, proxy_urls: set[str]) -> None:
+        if not proxy_urls:
+            return
+        checked_at = self._now()
+        with self._lock:
+            touched = False
+            for account in self._accounts.values():
+                if account.get("proxy_managed") and str(account.get("proxy") or "").strip() in proxy_urls:
+                    account["proxy_checked_at"] = checked_at
+                    touched = True
+            if touched:
+                self._save_accounts()
 
     def list_limited_tokens(self) -> list[str]:
         with self._lock:
@@ -1106,14 +1629,70 @@ class AccountService:
     def _account_payload_token(item: dict) -> str:
         return str(item.get("access_token") or item.get("accessToken") or "").strip()
 
+    @classmethod
+    def _account_identity_keys(cls, item: dict) -> set[str]:
+        """Return stable account identities, including claims embedded in JWTs."""
+        if not isinstance(item, dict):
+            return set()
+
+        claims: list[dict] = []
+        for token_key in ("access_token", "accessToken", "id_token"):
+            token = str(item.get(token_key) or "").strip()
+            if token:
+                decoded = cls._decode_jwt_payload(token)
+                if decoded:
+                    claims.append(decoded)
+
+        account_ids = [item.get("account_id")]
+        user_ids = [item.get("user_id")]
+        emails = [item.get("email")]
+        for claim in claims:
+            account_ids.extend((claim.get("account_id"), claim.get("https://api.openai.com/auth.chatgpt_account_id")))
+            auth = claim.get("https://api.openai.com/auth")
+            if isinstance(auth, dict):
+                account_ids.append(auth.get("chatgpt_account_id"))
+            user_ids.append(claim.get("sub"))
+            emails.append(claim.get("email"))
+            profile = claim.get("https://api.openai.com/profile")
+            if isinstance(profile, dict):
+                emails.append(profile.get("email"))
+
+        keys: set[str] = set()
+        for prefix, values in (("account", account_ids), ("user", user_ids), ("email", emails)):
+            for value in values:
+                normalized = str(value or "").strip().lower()
+                if normalized:
+                    keys.add(f"{prefix}:{normalized}")
+        return keys
+
+    def _find_duplicate_token_locked(self, item: dict, exclude_token: str = "") -> str | None:
+        identities = self._account_identity_keys(item)
+        if not identities:
+            return None
+        for token, existing in self._accounts.items():
+            if token != exclude_token and identities.intersection(self._account_identity_keys(existing)):
+                return token
+        return None
+
+    def _move_runtime_state_locked(self, old_token: str, new_token: str) -> None:
+        if not old_token or old_token == new_token:
+            return
+        self._token_aliases[old_token] = new_token
+        old_inflight = int(self._image_inflight.pop(old_token, 0))
+        if old_inflight:
+            self._image_inflight[new_token] = int(self._image_inflight.get(new_token, 0)) + old_inflight
+
     @staticmethod
     def _prepare_account_payload(item: dict) -> dict | None:
         if not isinstance(item, dict):
             return None
-        access_token = AccountService._account_payload_token(item)
+        payload = dict(item)
+        if isinstance(payload.get("tokens"), dict):
+            payload.update({key: value for key, value in payload.pop("tokens").items()
+                            if key in {"access_token", "refresh_token", "id_token", "account_id"}})
+        access_token = AccountService._account_payload_token(payload)
         if not access_token:
             return None
-        payload = dict(item)
         payload.pop("accessToken", None)
         payload["access_token"] = access_token
         # CPA/Codex 导出文件里的 `type=codex` 是导出格式，不是号池套餐类型。
@@ -1138,7 +1717,7 @@ class AccountService:
     def add_accounts(self, tokens: list[str], source_type: str = "web") -> dict:
         tokens = list(dict.fromkeys(token for token in tokens if token))
         if not tokens:
-            return {"added": 0, "skipped": 0, "items": self.list_accounts()}
+            return {"added": 0, "updated": 0, "skipped": 0, "items": self.list_accounts()}
         return self._add_account_payloads([
             {"access_token": token, "source_type": self._normalize_source_type(source_type)}
             for token in tokens
@@ -1146,55 +1725,130 @@ class AccountService:
 
     def _add_account_payloads(self, payloads: list[dict]) -> dict:
         deduped: dict[str, dict] = {}
+        identities_to_token: dict[str, str] = {}
+        batch_aliases: dict[str, str] = {}
+        batch_updated = 0
         for payload in payloads:
             if not isinstance(payload, dict):
                 continue
             access_token = self._account_payload_token(payload)
             if not access_token:
                 continue
-            current = deduped.get(access_token, {})
-            deduped[access_token] = {**current, **payload, "access_token": access_token}
+            identity_keys = self._account_identity_keys(payload)
+            duplicate_token = next((identities_to_token[key] for key in identity_keys if key in identities_to_token), None)
+            target_token = duplicate_token or access_token
+            if duplicate_token and access_token != target_token:
+                batch_aliases[access_token] = target_token
+            current = deduped.get(target_token, {})
+            if current:
+                batch_updated += 1
+            deduped[target_token] = {**current, **payload, "access_token": target_token}
+            for key in identity_keys:
+                identities_to_token[key] = target_token
 
         if not deduped:
-            return {"added": 0, "skipped": 0, "items": self.list_accounts()}
+            return {"added": 0, "updated": 0, "skipped": 0, "items": self.list_accounts()}
 
         with self._lock:
+            self._purge_expired_trash_locked(datetime.now(timezone.utc))
             added = 0
-            skipped = 0
+            restored = 0
+            restored_records = {}
+            updated = batch_updated
+            for old_token, new_token in batch_aliases.items():
+                self._move_runtime_state_locked(old_token, new_token)
             for access_token, payload in deduped.items():
                 current = self._accounts.get(access_token)
+                duplicate_token = None if current is not None else self._find_duplicate_token_locked(payload, access_token)
+                if duplicate_token:
+                    current = self._accounts.pop(duplicate_token)
+                    self._move_runtime_state_locked(duplicate_token, access_token)
+                if current is None:
+                    trash_token = self._find_trash_token_locked(payload, access_token)
+                    if trash_token:
+                        original = self._trash.pop(trash_token)
+                        restored_records[trash_token] = (original, access_token)
+                        current = dict(original)
+                        current.pop("trashed_at", None)
+                        restored += 1
                 if current is None:
                     added += 1
                     self._cumulative_total += 1
                     self._save_cumulative_total()
-                    current = {"created_at": self._now()}
+                    added_at = self._now()
+                    current = {
+                        "added_at": added_at,
+                        "created_at": added_at,
+                        "maturation_required": False,
+                    }
                 else:
-                    skipped += 1
+                    updated += 1
                 incoming = dict(payload)
-                if not incoming.get("created_at"):
-                    incoming.pop("created_at", None)
-                account = self._normalize_account(
-                    {
+                # Pool age starts locally. Imported timestamps must neither spoof
+                # a new account's age nor reset an existing account's age.
+                incoming.pop("added_at", None)
+                incoming.pop("created_at", None)
+                incoming.pop("maturation_required", None)
+                incoming.pop("trashed_at", None)
+                merged = {
                         **current,
                         **incoming,
                         "access_token": access_token,
                         "type": str(incoming.get("type") or current.get("type") or "free"),
                     }
-                )
+                if current.get("fp"):
+                    merged["fp"] = current["fp"]
+                if current.get("browser_cookies"):
+                    merged["browser_cookies"] = current["browser_cookies"]
+                merged, _ = self._ensure_browser_profile(merged)
+                account = self._normalize_account(merged)
                 if account is not None:
                     self._accounts[access_token] = account
-            self._save_accounts()
-            items = [dict(item) for item in self._accounts.values()]
-            log_service.add(LOG_TYPE_ACCOUNT, f"新增 {added} 个账号，跳过 {skipped} 个",
-                            {"added": added, "skipped": skipped})
-        return {"added": added, "skipped": skipped, "items": items}
+            try:
+                self._save_accounts()
+            except Exception:
+                for old_token, (original, new_token) in restored_records.items():
+                    self._accounts.pop(new_token, None)
+                    self._trash[old_token] = original
+                raise
+            items = [self._public_account(item) for item in self._accounts.values()]
+            imported_emails = [
+                str(p.get("email") or "").strip()
+                for p in deduped.values()
+                if str(p.get("email") or "").strip()
+            ]
+            email_label = ", ".join(imported_emails[:3]) + (f" (+{len(imported_emails) - 3})" if len(imported_emails) > 3 else "")
+            if restored > 0 and added == 0:
+                status_lbl, act_lbl, ev_code = "Đã khôi phục", "Khôi phục tài khoản", "account_restored"
+            elif updated > 0 and added == 0:
+                status_lbl, act_lbl, ev_code = "Đã cập nhật", "Cập nhật phiên nhập", "account_imported"
+            else:
+                status_lbl, act_lbl, ev_code = "Đã thêm mới", "Thêm / Nhập tài khoản", "account_added"
+            log_service.add_account_event(
+                action=act_lbl,
+                status="success",
+                status_label=status_lbl,
+                event_code=ev_code,
+                email=email_label or "-",
+                message=f"Đã thêm {added} tài khoản mới, cập nhật {updated} tài khoản, khôi phục {restored} tài khoản.",
+                source="account_import",
+                extra={"added": added, "updated": updated, "restored": restored, "emails": imported_emails},
+            )
+        return {"added": added, "updated": updated, "restored": restored, "skipped": 0, "items": items}
 
-    def delete_accounts(self, tokens: list[str]) -> dict:
+    def delete_accounts(self, tokens: list[str], expected_status: str | None = None) -> dict:
         target_set = set(token for token in tokens if token)
         if not target_set:
             return {"removed": 0, "items": self.list_accounts()}
         with self._lock:
             target_set = {self._resolve_access_token_locked(token) for token in target_set if token}
+            if expected_status is not None:
+                target_set = {token for token in target_set if self._accounts.get(token, {}).get('status') == expected_status}
+            deleted_emails = [
+                str(self._accounts[token].get("email") or "").strip()
+                for token in target_set
+                if token in self._accounts and str(self._accounts[token].get("email") or "").strip()
+            ]
             removed = sum(self._accounts.pop(token, None) is not None for token in target_set)
             for token in target_set:
                 self._image_inflight.pop(token, None)
@@ -1209,9 +1863,19 @@ class AccountService:
                 else:
                     self._index = 0
                 self._save_accounts()
-                log_service.add(LOG_TYPE_ACCOUNT, f"删除 {removed} 个账号", {"removed": removed})
+                email_label = ", ".join(deleted_emails[:3]) + (f" (+{len(deleted_emails) - 3})" if len(deleted_emails) > 3 else "")
+                log_service.add_account_event(
+                    action="Xóa tài khoản",
+                    status="warning",
+                    status_label="Đã xóa",
+                    event_code="account_deleted",
+                    email=email_label or "-",
+                    message=f"Đã xóa {removed} tài khoản khỏi hệ thống.",
+                    source="account_delete",
+                    extra={"removed": removed, "emails": deleted_emails},
+                )
             items = [dict(item) for item in self._accounts.values()]
-        return {"removed": removed, "items": items}
+        return {"removed": removed, "items": [self._public_account(item) for item in items]}
 
     def update_account(self, access_token: str, updates: dict, quiet: bool = False) -> dict | None:
         if not access_token:
@@ -1224,18 +1888,203 @@ class AccountService:
             account = self._normalize_account({**current, **updates, "access_token": access_token})
             if account is None:
                 return None
-            if account.get("status") == "限流" and config.auto_remove_rate_limited_accounts:
-                self._accounts.pop(access_token, None)
-                self._save_accounts()
-                log_service.add(LOG_TYPE_ACCOUNT, "自动移除限流账号", {"token": anonymize_token(access_token)})
-                return None
+            duplicate_token = self._find_duplicate_token_locked(account, access_token)
+            if duplicate_token:
+                duplicate = self._accounts.pop(duplicate_token)
+                account = self._normalize_account({**duplicate, **account, "access_token": access_token})
+                if account is None:
+                    return None
+                self._move_runtime_state_locked(duplicate_token, access_token)
             self._accounts[access_token] = account
             self._save_accounts()
             if not quiet:
-                log_service.add(LOG_TYPE_ACCOUNT, "Account updated",
-                                {"token": anonymize_token(access_token), "status": account.get("status")})
-            return dict(account)
+                status_map = {
+                    "正常": ("success", "Đang hoạt động"),
+                    "限流": ("warning", "Đang giới hạn"),
+                    "异常": ("failed", "Cần xử lý"),
+                    "禁用": ("warning", "Đã vô hiệu hóa"),
+                }
+                ev_status, st_label = status_map.get(str(account.get("status") or ""), ("success", "Đã cập nhật"))
+                changed_parts = []
+                if "status" in updates and updates.get("status") != current.get("status"):
+                    changed_parts.append(f"trạng thái -> {st_label}")
+                if "quota" in updates and updates.get("quota") != current.get("quota"):
+                    changed_parts.append(f"hạn mức -> {updates.get('quota')}")
+                if "type" in updates and updates.get("type") != current.get("type"):
+                    changed_parts.append(f"gói -> {updates.get('type')}")
+                if "proxy" in updates and updates.get("proxy") != current.get("proxy"):
+                    changed_parts.append("cập nhật kết nối mạng")
+                if "password" in updates:
+                    changed_parts.append("cập nhật mật khẩu")
+                if "two_factor_secret" in updates:
+                    changed_parts.append("cập nhật mã 2FA")
+                if changed_parts:
+                    log_service.add_account_event(
+                        action="Cập nhật tài khoản",
+                        status=ev_status,
+                        status_label="Đã cập nhật" if not ("status" in updates and updates.get("status") != current.get("status")) else st_label,
+                        event_code="account_updated",
+                        email=str(account.get("email") or "").strip(),
+                        message="Đã cập nhật thông tin tài khoản (" + ", ".join(changed_parts) + ").",
+                        source="account_update",
+                    )
+            return self._public_account(account)
         return None
+
+    def update_account_credentials(self, email: str, password: str | None = None, two_factor_secret: str | None = None) -> bool:
+        clean_email = str(email or "").lower().strip()
+        if not clean_email:
+            return False
+        with self._lock:
+            changed = False
+            for token, item in self._accounts.items():
+                item_email = str(item.get("email") or "").lower().strip()
+                if item_email == clean_email:
+                    if password is not None and item.get("password") != password:
+                        item["password"] = password
+                        changed = True
+                    if two_factor_secret is not None and item.get("two_factor_secret") != two_factor_secret:
+                        item["two_factor_secret"] = two_factor_secret
+                        changed = True
+            if changed:
+                self._save_accounts()
+            return changed
+
+    def sync_gpm_profile(
+        self,
+        email: str,
+        gpm_profile_id: str,
+        gpm_profile_name: str,
+        fp_updates: dict[str, str] | None = None,
+        browser_cookies: list[dict[str, object]] | None = None,
+        logged_in: bool = False,
+        new_access_token: str = "",
+        last_error: str = "",
+        new_password: str = "",
+        error_code: str = "",
+        account_locked: bool = False,
+        recovery_method: str = "",
+        detail_message: str = "",
+    ) -> dict | None:
+        """Persist GPMLogin profile binding, fingerprint headers, verified cookies, and detailed state logs."""
+        clean_email = str(email or "").lower().strip()
+        if not clean_email:
+            return None
+        now_ts = int(time.time())
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        pending_log: dict[str, Any] | None = None
+
+        with self._lock:
+            target_token = None
+            current = None
+            for token, item in self._accounts.items():
+                if str(item.get("email") or "").lower().strip() == clean_email:
+                    target_token = token
+                    current = item
+                    break
+            if target_token is None or current is None:
+                return None
+
+            prev_status = str(current.get("status") or "")
+            prev_err = str(current.get("gpm_last_error") or "")
+            next_item = dict(current)
+            if gpm_profile_id:
+                next_item["gpm_profile_id"] = str(gpm_profile_id).strip()
+            if gpm_profile_name:
+                next_item["gpm_profile_name"] = str(gpm_profile_name).strip()
+            next_item["gpm_last_attempt_at"] = stamp
+
+            existing_fp = dict(next_item.get("fp")) if isinstance(next_item.get("fp"), dict) else {}
+            if isinstance(fp_updates, dict):
+                for key, val in fp_updates.items():
+                    clean_val = str(val or "").strip()
+                    if clean_val:
+                        existing_fp[str(key).lower()] = clean_val
+            next_item["fp"] = existing_fp
+
+            clean_new_pw = str(new_password or "").strip()
+            pw_changed = False
+            if logged_in and len(clean_new_pw) >= 8:
+                pw_changed = next_item.get("password") != clean_new_pw
+                next_item["password"] = clean_new_pw
+
+            if logged_in:
+                next_item["gpm_synced_at"] = stamp
+                next_item["gpm_last_error"] = None
+                next_item["needs_attention"] = False
+                next_item["error_source"] = None
+                if prev_status == "异常":
+                    next_item["status"] = "正常"
+                if isinstance(browser_cookies, list) and browser_cookies:
+                    next_item["browser_cookies"] = self._merge_chatgpt_cookies(
+                        next_item.get("browser_cookies"),
+                        browser_cookies,
+                        now_ts,
+                    )
+                method = str(recovery_method or "").strip().lower()
+                if pw_changed or "password_reset" in method or "otp_settings" in method:
+                    pending_log = {
+                        "action": "Khôi phục & đổi mật khẩu",
+                        "status": "success",
+                        "status_label": "Đã đổi mật khẩu",
+                        "event_code": "password_recovered",
+                        "email": clean_email,
+                        "message": str(detail_message or "Phát hiện sai mật khẩu; đã đăng nhập bằng mã OTP email, tạo mật khẩu mới và cập nhật vào tài khoản thành công."),
+                        "source": "gpm_sync",
+                    }
+                elif prev_status == "异常" or prev_err or method in {"direct_password", "hotmail_otp_login"}:
+                    pending_log = {
+                        "action": "Đăng nhập & đồng bộ phiên",
+                        "status": "success",
+                        "status_label": "Thành công",
+                        "event_code": "session_synced",
+                        "email": clean_email,
+                        "message": str(detail_message or "Đã đăng nhập lại thành công và đồng bộ phiên trình duyệt mới nhất."),
+                        "source": "gpm_sync",
+                    }
+            else:
+                st_label, evt_code, clean_msg = describe_account_error(error_code, detail_message or last_error)
+                next_item["gpm_last_error"] = clean_msg
+                next_item["error_source"] = evt_code
+                next_item["needs_attention"] = True
+                if account_locked or evt_code == "account_locked":
+                    next_item["status"] = "禁用"
+                    next_item["quota"] = 0
+                elif evt_code in {"wrong_password", "hotmail_auth_failed", "hotmail_2fa_required", "missing_2fa_secret", "password_reset_failed"}:
+                    next_item["status"] = "异常"
+                pending_log = {
+                    "action": "Kiểm tra & đăng nhập",
+                    "status": "warning" if evt_code == "cloudflare_blocked" else "failed",
+                    "status_label": st_label,
+                    "event_code": evt_code,
+                    "email": clean_email,
+                    "message": clean_msg,
+                    "source": "gpm_sync",
+                }
+
+            active_token = target_token
+            clean_new_token = str(new_access_token or "").strip()
+            if (
+                logged_in
+                and clean_new_token
+                and clean_new_token != target_token
+                and clean_new_token not in self._accounts
+            ):
+                self._accounts.pop(target_token)
+                self._move_runtime_state_locked(target_token, clean_new_token)
+                next_item["access_token"] = clean_new_token
+                active_token = clean_new_token
+
+            normalized = self._normalize_account(next_item)
+            if normalized is None:
+                return None
+            self._accounts[active_token] = normalized
+            self._save_accounts()
+            public = self._public_account(normalized)
+
+        if pending_log:
+            log_service.add_account_event(**pending_log)
+        return public
 
     def _record_refresh_success(self, access_token: str) -> None:
         with self._lock:
@@ -1290,10 +2139,14 @@ class AccountService:
                 self._accounts[access_token] = account
                 self._save_accounts()
             if should_defer:
-                log_service.add(
-                    LOG_TYPE_ACCOUNT,
-                    "暂缓标记异常账号",
-                    {"source": event, "token": anonymize_token(access_token), "error": str(error or "")},
+                log_service.add_account_event(
+                    action="Kiểm tra phiên",
+                    status="warning",
+                    status_label="Cảnh báo",
+                    event_code="deferred_attention",
+                    email=str(current.get("email") or "").strip() or anonymize_token(access_token),
+                    message="Phiên kiểm tra tạm thời không ổn định; hệ thống đang theo dõi trước khi đánh dấu lỗi.",
+                    source=event,
                 )
                 return False
         return True
@@ -1321,11 +2174,6 @@ class AccountService:
                 next_item["fail"] = int(next_item.get("fail") or 0) + 1
             account = self._normalize_account(next_item)
             if account is None:
-                return None
-            if account.get("status") == "限流" and config.auto_remove_rate_limited_accounts:
-                self._accounts.pop(access_token, None)
-                self._save_accounts()
-                log_service.add(LOG_TYPE_ACCOUNT, "自动移除限流账号", {"token": anonymize_token(access_token)})
                 return None
             self._accounts[access_token] = account
             self._save_accounts()

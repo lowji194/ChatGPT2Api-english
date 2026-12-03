@@ -23,7 +23,7 @@ from PIL import Image
 from services.account_service import account_service
 from services.config import config
 from services.proxy_service import proxy_settings
-from utils.helper import UpstreamHTTPError, ensure_ok, iter_sse_payloads, new_uuid, split_image_model
+from utils.helper import UpstreamHTTPError, anonymize_token, ensure_ok, iter_sse_payloads, new_uuid, split_image_model
 from utils.log import logger
 from utils.pow import build_legacy_requirements_token, build_proof_token, parse_pow_resources
 from utils.turnstile import solve_turnstile_token
@@ -116,11 +116,45 @@ _CONTENT_POLICY_KEYWORDS = (
     "内容政策", "防护限制", "违反", "moderation", "policy", "blocked",
     # 拒绝生成类
     "不能生成", "无法生成", "不能帮助", "无法帮助",
+    "cannot generate", "unable to generate", "can't generate", "violates our content",
+    "do not retry image generation", "no usable image target",
+    "asked to edit or restore", "upload or identify the image",
     # 敏感内容类
     "裸体", "裸露", "色情", "性内容", "未成年",
     # 通用拒绝
     "抱歉，我不能",
 )
+
+_UPLOAD_BREAKER_LOCK = threading.Lock()
+_UPLOAD_BREAKER: dict[str, tuple[int, float]] = {}
+_UPLOAD_BREAKER_THRESHOLD = 3
+_UPLOAD_BREAKER_COOLDOWN_SECS = 60
+
+
+def _upload_breaker_retry_after(access_token: str) -> int | None:
+    if not access_token:
+        return None
+    with _UPLOAD_BREAKER_LOCK:
+        failures, opened_until = _UPLOAD_BREAKER.get(access_token, (0, 0.0))
+        remaining = opened_until - time.monotonic()
+        if failures >= _UPLOAD_BREAKER_THRESHOLD and remaining > 0:
+            return max(1, int(remaining + 0.999))
+        if opened_until:
+            _UPLOAD_BREAKER.pop(access_token, None)
+    return None
+
+
+def _record_upload_result(access_token: str, success: bool) -> None:
+    if not access_token:
+        return
+    with _UPLOAD_BREAKER_LOCK:
+        if success:
+            _UPLOAD_BREAKER.pop(access_token, None)
+            return
+        failures, _ = _UPLOAD_BREAKER.get(access_token, (0, 0.0))
+        failures += 1
+        opened_until = time.monotonic() + _UPLOAD_BREAKER_COOLDOWN_SECS if failures >= _UPLOAD_BREAKER_THRESHOLD else 0.0
+        _UPLOAD_BREAKER[access_token] = (failures, opened_until)
 
 
 def _is_content_policy_error(error_msg: str) -> bool:
@@ -185,8 +219,9 @@ class OpenAIBackendAPI:
             account=self.account,
             impersonate=self.fp["impersonate"],
             verify=True,
+            upstream=True,
         ))
-        self.session.headers.update({
+        browser_headers = {
             "User-Agent": self.user_agent,
             "Origin": self.base_url,
             "Referer": self.base_url + "/",
@@ -194,15 +229,6 @@ class OpenAIBackendAPI:
             "Cache-Control": "no-cache",
             "Pragma": "no-cache",
             "Priority": "u=1, i",
-            "Sec-Ch-Ua": self.fp["sec-ch-ua"],
-            "Sec-Ch-Ua-Arch": '"x86"',
-            "Sec-Ch-Ua-Bitness": '"64"',
-            "Sec-Ch-Ua-Full-Version": '"143.0.3650.96"',
-            "Sec-Ch-Ua-Full-Version-List": '"Microsoft Edge";v="143.0.3650.96", "Chromium";v="143.0.7499.147", "Not A(Brand";v="24.0.0.0"',
-            "Sec-Ch-Ua-Mobile": self.fp["sec-ch-ua-mobile"],
-            "Sec-Ch-Ua-Model": '""',
-            "Sec-Ch-Ua-Platform": self.fp["sec-ch-ua-platform"],
-            "Sec-Ch-Ua-Platform-Version": '"19.0.0"',
             "Sec-Fetch-Dest": "empty",
             "Sec-Fetch-Mode": "cors",
             "Sec-Fetch-Site": "same-origin",
@@ -211,9 +237,23 @@ class OpenAIBackendAPI:
             "OAI-Language": "zh-CN",
             "OAI-Client-Version": self.client_version,
             "OAI-Client-Build-Number": self.client_build_number,
-        })
+        }
+        if self.fp["sec-ch-ua"]:
+            browser_headers.update({
+                "Sec-Ch-Ua": self.fp["sec-ch-ua"],
+                "Sec-Ch-Ua-Arch": '"x86"',
+                "Sec-Ch-Ua-Bitness": '"64"',
+                "Sec-Ch-Ua-Full-Version": self.fp["sec-ch-ua-full-version"],
+                "Sec-Ch-Ua-Full-Version-List": self.fp["sec-ch-ua-full-version-list"],
+                "Sec-Ch-Ua-Mobile": self.fp["sec-ch-ua-mobile"],
+                "Sec-Ch-Ua-Model": '""',
+                "Sec-Ch-Ua-Platform": self.fp["sec-ch-ua-platform"],
+                "Sec-Ch-Ua-Platform-Version": self.fp["sec-ch-ua-platform-version"],
+            })
+        self.session.headers.update(browser_headers)
         if self.access_token:
             self.session.headers["Authorization"] = f"Bearer {self.access_token}"
+        self._restore_session_cookies()
 
     def close(self) -> None:
         if getattr(self, "_closed", False):
@@ -221,6 +261,10 @@ class OpenAIBackendAPI:
         self._closed = True
         session = getattr(self, "session", None)
         if session:
+            try:
+                self._persist_session_cookies()
+            except Exception:
+                pass
             try:
                 session.close()
             except Exception:
@@ -248,6 +292,9 @@ class OpenAIBackendAPI:
                 "sec-ch-ua",
                 "sec-ch-ua-mobile",
                 "sec-ch-ua-platform",
+                "sec-ch-ua-full-version",
+                "sec-ch-ua-full-version-list",
+                "sec-ch-ua-platform-version",
         ):
             value = str(account.get(key) or "").strip()
             if value:
@@ -255,15 +302,69 @@ class OpenAIBackendAPI:
         fp.setdefault(
             "user-agent",
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
+            "(KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
         )
-        fp.setdefault("impersonate", "chrome110")
+        fp.setdefault("impersonate", "chrome145")
         fp.setdefault("oai-device-id", new_uuid())
         fp.setdefault("oai-session-id", new_uuid())
-        fp.setdefault("sec-ch-ua", '"Microsoft Edge";v="143", "Chromium";v="143", "Not A(Brand";v="24"')
+        fp.setdefault("sec-ch-ua", '"Google Chrome";v="145", "Chromium";v="145", "Not_A Brand";v="24"')
         fp.setdefault("sec-ch-ua-mobile", "?0")
         fp.setdefault("sec-ch-ua-platform", '"Windows"')
+        fp.setdefault("sec-ch-ua-full-version", '"145.0.0.0"')
+        fp.setdefault(
+            "sec-ch-ua-full-version-list",
+            '"Google Chrome";v="145.0.0.0", "Chromium";v="145.0.0.0", "Not_A Brand";v="24.0.0.0"',
+        )
+        fp.setdefault("sec-ch-ua-platform-version", '"19.0.0"')
         return fp
+
+    @staticmethod
+    def _is_chatgpt_cookie_domain(domain: object) -> bool:
+        clean = str(domain or "").strip().lower().lstrip(".")
+        return clean == "chatgpt.com" or clean.endswith(".chatgpt.com")
+
+    def _restore_session_cookies(self) -> None:
+        now = int(time.time())
+        for item in self.account.get("browser_cookies") or []:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or "").strip()
+            domain = str(item.get("domain") or "").strip().lower()
+            path = str(item.get("path") or "/").strip() or "/"
+            try:
+                expires = int(item.get("expires") or 0)
+            except (TypeError, ValueError):
+                expires = 0
+            if not name or not self._is_chatgpt_cookie_domain(domain) or (expires and expires <= now):
+                continue
+            self.session.cookies.set(
+                name,
+                str(item.get("value") or ""),
+                domain=domain,
+                path=path,
+                secure=bool(item.get("secure", True)),
+            )
+
+    def _persist_session_cookies(self) -> None:
+        if not self.access_token:
+            return
+        cookies: list[dict[str, object]] = []
+        now = int(time.time())
+        for cookie in self.session.cookies.jar:
+            domain = str(getattr(cookie, "domain", "") or "").strip().lower()
+            expires = int(getattr(cookie, "expires", 0) or 0)
+            if not self._is_chatgpt_cookie_domain(domain) or (expires and expires <= now):
+                continue
+            cookies.append({
+                "name": str(getattr(cookie, "name", "") or ""),
+                "value": str(getattr(cookie, "value", "") or ""),
+                "domain": domain,
+                "path": str(getattr(cookie, "path", "/") or "/"),
+                "secure": bool(getattr(cookie, "secure", True)),
+                "expires": expires or None,
+            })
+        if cookies:
+            account_service.merge_browser_cookies(self.access_token, cookies)
 
     def _headers(self, path: str, extra: Optional[Dict[str, str]] = None) -> Dict[str, str]:
         """构造请求头，并补上 web 端要求的 target path/route。"""
@@ -377,19 +478,21 @@ class OpenAIBackendAPI:
 
     def _bootstrap_headers(self) -> Dict[str, str]:
         """构造首页预热请求头。"""
-        return {
+        headers = {
             "User-Agent": self.user_agent,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "Sec-Ch-Ua": self.session.headers["Sec-Ch-Ua"],
-            "Sec-Ch-Ua-Mobile": self.session.headers["Sec-Ch-Ua-Mobile"],
-            "Sec-Ch-Ua-Platform": self.session.headers["Sec-Ch-Ua-Platform"],
             "Sec-Fetch-Dest": "document",
             "Sec-Fetch-Mode": "navigate",
             "Sec-Fetch-Site": "none",
             "Sec-Fetch-User": "?1",
             "Upgrade-Insecure-Requests": "1",
         }
+        for name in ("Sec-Ch-Ua", "Sec-Ch-Ua-Mobile", "Sec-Ch-Ua-Platform"):
+            value = self.session.headers.get(name)
+            if value:
+                headers[name] = value
+        return headers
 
     def _build_requirements(self, data: Dict[str, Any], source_p: str = "") -> ChatRequirements:
         """把 sentinel 响应整理成后续对话需要的 token 集合。"""
@@ -927,14 +1030,37 @@ class OpenAIBackendAPI:
         width, height = image.size
         mime_type = Image.MIME.get(image.format, "image/png")
         path = "/backend-api/files"
-        response = self.session.post(
-            self.base_url + path,
-            headers=self._headers(path, {"Content-Type": "application/json", "Accept": "application/json"}),
-            json={"file_name": file_name, "file_size": len(data), "use_case": "multimodal", "width": width,
-                  "height": height},
-            timeout=60,
-        )
-        ensure_ok(response, path)
+        retry_after = _upload_breaker_retry_after(self.access_token)
+        if retry_after is not None:
+            raise UpstreamHTTPError(path, 429, "upload temporarily rate limited", retry_after=retry_after)
+        response = None
+        for attempt in range(3):
+            response = self.session.post(
+                self.base_url + path,
+                headers=self._headers(path, {"Content-Type": "application/json", "Accept": "application/json"}),
+                json={"file_name": file_name, "file_size": len(data), "use_case": "multimodal", "width": width,
+                      "height": height},
+                timeout=60,
+            )
+            if response.status_code not in {429, 500, 502, 503, 504} or attempt == 2:
+                break
+            retry_after = str(response.headers.get("Retry-After") or "").strip()
+            delay = float(retry_after) if retry_after.isdigit() else float(2 ** attempt)
+            if delay > 8.0:
+                break
+            time.sleep(delay + random.uniform(0, 0.35))
+        assert response is not None
+        try:
+            ensure_ok(response, path)
+        except UpstreamHTTPError as exc:
+            exc.account_id = anonymize_token(self.access_token)
+            exc.account_status = str(self.account.get("status") or "")
+            exc.proxy_id = anonymize_token(str(self.account.get("proxy") or "")) if self.account.get("proxy") else ""
+            exc.retry_count = attempt
+            if exc.status_code == 429:
+                _record_upload_result(self.access_token, False)
+            raise
+        _record_upload_result(self.access_token, True)
         upload_meta = response.json()
         response = self.session.put(
             upload_meta["upload_url"],
@@ -974,6 +1100,34 @@ class OpenAIBackendAPI:
         """启动图片生成或编辑的 SSE 请求。"""
         upstream_model, thinking_effort = self._image_model_settings(model)
         references = references or []
+        if not references and prompt:
+            # Pure text-to-image (/v1/images/generations) has zero attached images.
+            # Reframe "LOCK" / "preserve ... from the Character Bible" / "Keep ..." phrases
+            # so ChatGPT's image tool never misroutes the request as "edit/restore existing image".
+            prompt = re.sub(
+                r"^\s*Text-to-image generation only\.\s*Create a brand-new standalone final image directly from the written prompt below\.\s*Generate the image now from the scene description\.\s*Return image data only\.\s*",
+                "Generate an illustration from the scene description below.\n\n",
+                prompt,
+                flags=re.IGNORECASE,
+            )
+            prompt = re.sub(
+                r"\bpreserve\s+each\s+character['\u2019]?s\s+([^.\n;]+?)\s+from\s+the\s+Character\s+Bible",
+                r"draw each character's \1 as described in the character notes",
+                prompt,
+                flags=re.IGNORECASE,
+            )
+            prompt = re.sub(
+                r"\bKeep\s+realistic\s+varied\s+Vietnamese\s+faces\s+and\s+the\s+exact\s+wardrobe\s+locks",
+                "Draw realistic varied Vietnamese faces and the described wardrobe",
+                prompt,
+                flags=re.IGNORECASE,
+            )
+            prompt = re.sub(
+                r"\b(CHARACTER|APPEARANCE|VIETNAMESE APPEARANCE|WARDROBE|VIETNAMESE SETTING|SETTING|POPUP STYLE)\s+LOCK\s*:",
+                r"\1:",
+                prompt,
+                flags=re.IGNORECASE,
+            )
         parts = [{
             "content_type": "image_asset_pointer",
             "asset_pointer": f"file-service://{item['file_id']}",
@@ -2122,8 +2276,34 @@ class OpenAIBackendAPI:
                 text_parts.append(content.strip())
             msg_text = "\n".join(text_parts)
             if msg_text and _is_content_policy_error(msg_text):
+                lower = msg_text.lower()
+                if "no usable image target" in lower or "asked to edit or restore" in lower or "upload or identify the image" in lower:
+                    return (
+                        "Công cụ tạo ảnh hiểu nhầm prompt là yêu cầu chỉnh sửa ảnh cũ nhưng không có ảnh gốc đính kèm. "
+                        "Vui lòng tránh các cụm như 'preserve ... from the Character Bible' khi tạo ảnh thuần văn bản."
+                    )
                 return msg_text[:500]
         return ""
+
+    @staticmethod
+    def _is_conversation_turn_stopped_without_images(data: Dict[str, Any]) -> bool:
+        """Return True if assistant finished with stop/end_turn while tool produced no image assets."""
+        mapping = data.get("mapping") or {}
+        has_stopped_assistant = False
+        has_tool_message = False
+        for node in mapping.values():
+            message = (node or {}).get("message") or {}
+            author = message.get("author") or {}
+            role = str(author.get("role") or "").strip().lower()
+            status = str(message.get("status") or "").strip().lower()
+            meta = message.get("metadata") or {}
+            if role == "tool" and status == "finished_successfully":
+                has_tool_message = True
+            if role == "assistant" and status == "finished_successfully":
+                finish = meta.get("finish_details") or {}
+                if message.get("end_turn") is True and str(finish.get("type") or "").lower() == "stop":
+                    has_stopped_assistant = True
+        return has_stopped_assistant and has_tool_message
 
     def _poll_image_results(
             self,
@@ -2202,6 +2382,7 @@ class OpenAIBackendAPI:
             return True
 
         last_task_error = ""
+        empty_stopped_checks = 0
         while _remaining() > 0:
             attempt += 1
             # 在每次轮询时，检查 /backend-api/tasks/ 是否有错误（仅记录，不中断）
@@ -2264,6 +2445,15 @@ class OpenAIBackendAPI:
                         "error_msg": policy_msg[:200],
                     })
                     raise ImageContentPolicyError(policy_msg, conversation_id or "")
+                if not tasks and self._is_conversation_turn_stopped_without_images(conversation):
+                    empty_stopped_checks += 1
+                    if empty_stopped_checks >= 2:
+                        raise ImageContentPolicyError(
+                            "Công cụ tạo ảnh đã kết thúc phản hồi nhưng không sinh ra ảnh nào. Vui lòng thử lại hoặc điều chỉnh prompt.",
+                            conversation_id or "",
+                        )
+                else:
+                    empty_stopped_checks = 0
 
             logger.debug({"event": "image_poll_check", "conversation_id": conversation_id, "attempt": attempt,
                           "file_ids": file_ids, "sediment_ids": sediment_ids})
@@ -2307,9 +2497,7 @@ class OpenAIBackendAPI:
             "last_task_error": last_task_error if last_task_error else None,
         })
         exc = ImagePollTimeoutError(
-            f"ChatGPT 生图超时（已等待 {timeout_secs} 秒）。"
-            f"当前超时阈值可在 config.json 中调大 image_poll_timeout_secs，"
-            f"也可能是账号被限流或生图队列拥堵导致。",
+            f"Hết thời gian chờ tạo ảnh ({int(timeout_secs)} giây) từ hệ thống gốc hoặc hàng đợi đang quá tải.",
             conversation_id or "",
         )
         if last_task_error:
@@ -2582,9 +2770,33 @@ class OpenAIBackendAPI:
             stream=True,
         )
         ensure_ok(response, path)
+        timed_out = threading.Event()
+
+        def close_timed_out_response() -> None:
+            timed_out.set()
+            response.close()
+
         try:
-            yield from iter_sse_payloads(response)
+            configured_timeout = float(os.getenv("CHATGPT2API_TEXT_STREAM_HARD_TIMEOUT_SECS", "180"))
+        except (TypeError, ValueError):
+            configured_timeout = 180.0
+        hard_timeout = max(30.0, min(configured_timeout, 600.0))
+        timeout_timer = threading.Timer(hard_timeout, close_timed_out_response)
+        timeout_timer.daemon = True
+        timeout_timer.start()
+        try:
+            try:
+                yield from iter_sse_payloads(response)
+            except BaseException as exc:
+                if timed_out.is_set():
+                    raise TimeoutError(
+                        f"text generation stream exceeded {int(hard_timeout)} seconds"
+                    ) from exc
+                raise
+            if timed_out.is_set():
+                raise TimeoutError(f"text generation stream exceeded {int(hard_timeout)} seconds")
         finally:
+            timeout_timer.cancel()
             response.close()
 
     def _report_progress(self, step: str) -> None:

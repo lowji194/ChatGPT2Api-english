@@ -22,7 +22,7 @@ export default function LoginPage() {
   const handleLogin = async () => {
     const normalizedAuthKey = authKey.trim();
     if (!normalizedAuthKey) {
-      toast.error("Please enter key");
+      toast.error("Vui lòng nhập khóa truy cập");
       return;
     }
 
@@ -37,7 +37,7 @@ export default function LoginPage() {
       });
       router.replace(getDefaultRouteForRole(data.role));
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Login failed";
+      const message = error instanceof Error ? error.message : "Đăng nhập thất bại";
       toast.error(message);
     } finally {
       setIsSubmitting(false);
@@ -65,8 +65,8 @@ export default function LoginPage() {
             <Bot className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="font-bold tracking-tight">GPT Console</p>
-            <p className="text-xs text-slate-400">AI gateway workspace</p>
+            <p className="font-bold tracking-tight">Trung tâm GPT</p>
+            <p className="text-xs text-slate-400">Không gian vận hành AI</p>
           </div>
         </div>
 
@@ -85,9 +85,9 @@ export default function LoginPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             {[
-              { icon: Zap, label: "Fast routing" },
-              { icon: ShieldCheck, label: "Secure access" },
-              { icon: CheckCircle2, label: "Live status" },
+              { icon: Zap, label: "Định tuyến nhanh" },
+              { icon: ShieldCheck, label: "Truy cập an toàn" },
+              { icon: CheckCircle2, label: "Trạng thái thời gian thực" },
             ].map(({ icon: Icon, label }) => (
               <div key={label} className="rounded-xl border border-border/10 bg-card/[0.055] p-3.5 backdrop-blur">
                 <Icon className="mb-3 size-4 text-indigo-300" aria-hidden="true" />
@@ -97,7 +97,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="relative text-xs text-slate-500">Private workspace · Protected by access key</p>
+        <p className="relative text-xs text-slate-500">Không gian riêng tư · Được bảo vệ bằng khóa truy cập</p>
       </section>
 
       <section className="flex min-h-[680px] items-center justify-center px-5 py-16 sm:px-10 lg:min-h-0 lg:px-14 xl:px-20">
@@ -107,7 +107,7 @@ export default function LoginPage() {
               <span className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 text-white shadow-lg shadow-indigo-500/20">
                 <Bot className="size-5" aria-hidden="true" />
               </span>
-              <div><p className="font-bold tracking-tight">GPT Console</p><p className="text-xs text-slate-500">AI gateway workspace</p></div>
+              <div><p className="font-bold tracking-tight">Trung tâm GPT</p><p className="text-xs text-slate-500">Không gian vận hành AI</p></div>
             </div>
           </div>
 
@@ -118,13 +118,13 @@ export default function LoginPage() {
                   <LockKeyhole className="size-5" aria-hidden="true" />
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-3xl font-bold tracking-[-0.025em] text-slate-950 dark:text-white">Welcome back</h2>
-                  <p className="text-sm leading-6 text-slate-500 dark:text-slate-400">Sign in with your access key to continue to the workspace.</p>
+                  <h2 className="text-3xl font-bold tracking-[-0.025em] text-slate-950 dark:text-white">Chào mừng bạn trở lại</h2>
+                  <p className="text-sm leading-6 text-slate-500 dark:text-slate-400">Đăng nhập bằng khóa truy cập để tiếp tục.</p>
                 </div>
               </div>
 
               <div className="space-y-2.5">
-                <label htmlFor="auth-key" className="block text-sm font-semibold text-slate-700 dark:text-slate-200">Access key</label>
+                <label htmlFor="auth-key" className="block text-sm font-semibold text-slate-700 dark:text-slate-200">Khóa truy cập</label>
                 <Input
                   id="auth-key"
                   type="password"
@@ -132,15 +132,15 @@ export default function LoginPage() {
                   value={authKey}
                   onChange={(event) => setAuthKey(event.target.value)}
                   onKeyDown={(event) => { if (event.key === "Enter") void handleLogin(); }}
-                  placeholder="Enter your access key"
+                  placeholder="Nhập khóa truy cập"
                   className="h-12"
                 />
-                <p className="text-xs leading-5 text-slate-400 dark:text-slate-500">Use the administrator key or a user key created for you.</p>
+                <p className="text-xs leading-5 text-slate-400 dark:text-slate-500">Dùng khóa quản trị hoặc khóa người dùng đã được cấp.</p>
               </div>
 
               <Button className="h-12 w-full" onClick={() => void handleLogin()} disabled={isSubmitting}>
                 {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : <LockKeyhole className="size-4" />}
-                {isSubmitting ? "Signing in..." : "Sign in securely"}
+                {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập an toàn"}
               </Button>
             </CardContent>
           </Card>

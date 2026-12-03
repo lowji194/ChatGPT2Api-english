@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -32,6 +33,9 @@ class TextAccountRoutingTests(unittest.TestCase):
                 {"access_token": "pro-disabled", "type": "Pro", "status": "禁用"},
             ]
         )
+        added_at = (datetime.now(timezone.utc) - timedelta(days=31)).strftime("%Y-%m-%d %H:%M:%S")
+        for token in ("free", "plus", "pro", "pro-disabled"):
+            self.service.update_account(token, {"added_at": added_at}, quiet=True)
         self.service.refresh_access_token = lambda token, **_kwargs: token
 
     def test_explicit_model_selects_only_advertising_account_type(self) -> None:
@@ -57,6 +61,30 @@ class TextAccountRoutingTests(unittest.TestCase):
 
         self.assertEqual(tokens, {"free", "plus", "pro"})
 
+    def test_text_rotation_visits_proxies_before_repeating_accounts(self) -> None:
+        added_at = (datetime.now(timezone.utc) - timedelta(days=31)).strftime("%Y-%m-%d %H:%M:%S")
+        for token, proxy in (("free", "p1"), ("plus", "p2"), ("pro", "p3")):
+            self.service.update_account(token, {"proxy": proxy}, quiet=True)
+        self.service.add_account_items([
+            {"access_token": "free-2", "type": "free", "status": "正常", "proxy": "p1"},
+            {"access_token": "plus-2", "type": "Plus", "status": "正常", "proxy": "p2"},
+            {"access_token": "pro-2", "type": "Pro", "status": "正常", "proxy": "p3"},
+        ])
+        for token in ("free-2", "plus-2", "pro-2"):
+            self.service.update_account(token, {"added_at": added_at}, quiet=True)
+
+        self.assertEqual(
+            [self.service.get_text_access_token() for _ in range(6)],
+            ["free", "plus", "pro", "free-2", "plus-2", "pro-2"],
+        )
+
+        self.service.cooldown_text_account("plus", 60)
+        self.service.cooldown_text_account("plus-2", 60)
+        self.assertEqual(
+            [self.service.get_text_access_token() for _ in range(4)],
+            ["free-2", "pro-2", "free", "pro"],
+        )
+
     def test_anonymous_model_uses_anonymous_backend(self) -> None:
         route = ModelRoute(account_types=frozenset(), allow_anonymous=True)
         with mock.patch(
@@ -77,6 +105,21 @@ class TextAccountRoutingTests(unittest.TestCase):
 
 
 class TextProtocolRoutingTests(unittest.TestCase):
+    def test_legacy_gpt_5_mini_resolves_to_live_compatible_model(self) -> None:
+        body = {
+            "model": "gpt-5-mini",
+            "messages": [{"role": "user", "content": "route alias"}],
+        }
+        with mock.patch.object(
+            openai_v1_chat_complete.model_catalog_service,
+            "resolve_model",
+            return_value="gpt-5-6-mini",
+        ) as resolver:
+            model, _messages = openai_v1_chat_complete.text_chat_parts(body)
+
+        self.assertEqual(model, "gpt-5-6-mini")
+        resolver.assert_called_once_with("gpt-5-mini")
+
     def test_text_backend_passes_requested_model_to_account_selector(self) -> None:
         backend = mock.Mock()
         with (

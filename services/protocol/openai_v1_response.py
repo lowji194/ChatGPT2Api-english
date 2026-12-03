@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import time
 import uuid
+import os
 from typing import Any, Iterable, Iterator
 
 from fastapi import HTTPException
@@ -411,6 +412,23 @@ def collect_response(events: Iterable[dict[str, Any]]) -> dict[str, Any]:
 
 
 def response_events(body: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    input_items = body.get("input")
+    if (
+        str(body.get("model") or "") == os.getenv("CHATGPT2API_CLAUDE_FALLBACK_MODEL", "claude-sonnet-4-6")
+        or
+        any(isinstance(tool, dict) and tool.get("type") in {"function", "custom", "namespace"} for tool in body.get("tools") or [])
+        or body.get("previous_response_id")
+        or isinstance(input_items, list) and any(
+            isinstance(item, dict) and item.get("type") in {
+                "function_call", "function_call_output", "custom_tool_call", "custom_tool_call_output",
+                "additional_tools"
+            }
+            for item in input_items
+        )
+    ):
+        from services.protocol.responses_tool_bridge import tool_response_events
+        yield from tool_response_events(body)
+        return
     if is_text_response_request(body):
         model, messages = text_response_parts(body)
         if has_web_search_tool(body) and not has_unsupported_response_tools(body):

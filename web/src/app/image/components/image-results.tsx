@@ -128,7 +128,7 @@ export function ImageResults({
           <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl">
             Turn ideas into images
           </h1>
-          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted-foreground">Create a new prompt below or add a reference image to start editing.</p>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted-foreground">Nhập mô tả mới bên dưới hoặc thêm ảnh tham chiếu để bắt đầu chỉnh sửa.</p>
         </div>
       </div>
     );
@@ -161,9 +161,9 @@ export function ImageResults({
               <div className="flex justify-end">
                 <div className="max-w-[90%] px-1 py-1 text-[14px] leading-6 text-foreground sm:max-w-[82%] sm:text-[15px] sm:leading-7">
                   <div className="mb-1.5 flex flex-wrap justify-end gap-2 text-[11px] text-muted-foreground sm:mb-2">
-                    <span>{"No."} {turnIndex + 1} {"wheel"}</span>
+                    <span>{"STT"} {turnIndex + 1} {"Lượt"}</span>
                     <span>
-                      {turn.mode === "edit" ? "Edit diagram" : "Vincentian picture"}
+                      {turn.mode === "Sửa" ? "Edit diagram" : "Vincentian picture"}
                     </span>
                     <span>{getTurnStatusLabel(turn.status)}</span>
                     <span>{formatConversationTime(turn.createdAt)}</span>
@@ -175,13 +175,13 @@ export function ImageResults({
                       onClick={() => void onReuseTurnConfig(selectedConversation.id, turn.id)}
                       className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground/80 transition hover:bg-muted hover:text-foreground"
                     >
-                      {"Reuse configuration"}
+                      {"Dùng lại cấu hình"}
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeletePrompt(selectedConversation.id, turn.id)}
                       className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition hover:bg-rose-50 hover:text-rose-500"
-                      aria-label="Delete prompt word record"
+                      aria-label="Xóa cấu hình mô tả"
                     >
                       <Trash2 className="size-3" />
                     </button>
@@ -195,7 +195,7 @@ export function ImageResults({
                 <div className="w-full p-1">
                   {turn.referenceImages.length > 0 ? (
                     <div className="mb-4 flex flex-col items-end">
-                      <div className="mb-3 text-xs font-medium text-muted-foreground">{"Reference map of this round"}</div>
+                      <div className="mb-3 text-xs font-medium text-muted-foreground">{"Ảnh tham chiếu của lượt này"}</div>
                       <div className="flex flex-wrap justify-end gap-3">
                         {turn.referenceImages.map((image, index) => (
                           <div key={`${turn.id}-${image.name}-${index}`} className="flex flex-col items-end gap-2">
@@ -218,7 +218,7 @@ export function ImageResults({
                               onClick={() => onContinueEdit(selectedConversation.id, image)}
                             >
                               <Sparkles className="size-4" />
-                              {"Join editor"}
+                              {"Mở trình chỉnh sửa"}
                             </Button>
                           </div>
                         ))}
@@ -230,7 +230,7 @@ export function ImageResults({
                     <span className="rounded-full bg-muted px-3 py-1">{turn.count} {"open"}</span>
                     <span className="rounded-full bg-muted px-3 py-1">{getTurnStatusLabel(turn.status)}</span>
                     {turn.status === "queued" ? (
-                      <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-700">{"Wait for the completion of the previous task in the current conversation"}</span>
+                      <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-700">{"Vui lòng chờ tác vụ trước trong cuộc trò chuyện hoàn tất"}</span>
                     ) : null}
                   </div>
 
@@ -263,7 +263,7 @@ export function ImageResults({
                             />
                             <div className="flex flex-col gap-1 px-0.5 py-1 text-[10px] sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:py-3 sm:text-xs">
                               <div className="min-w-0 text-muted-foreground">
-                                <span>{"result"} {index + 1}</span>
+                                <span>{"Kết quả"} {index + 1}</span>
                                 {image.durationMs != null ? <span className="text-muted-foreground sm:ml-2">{formatDuration(image.durationMs)}</span> : null}
                                 {imageMeta ? <span className="block text-muted-foreground">{imageMeta}</span> : null}
                               </div>
@@ -273,20 +273,20 @@ export function ImageResults({
                                   size="sm"
                                   className="h-7 w-7 rounded-full border-border bg-card px-0 text-[10px] text-foreground/80 hover:bg-muted sm:h-8 sm:w-fit sm:px-3 sm:text-xs"
                                   onClick={() => onContinueEdit(selectedConversation.id, image)}
-                                  aria-label="Join editor"
+                                  aria-label="Mở trình chỉnh sửa"
                                 >
                                   <Sparkles className="size-3 sm:size-4" />
-                                  <span className="hidden sm:inline">{"Join editor"}</span>
+                                  <span className="hidden sm:inline">{"Mở trình chỉnh sửa"}</span>
                                 </Button>
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   className="h-7 w-7 rounded-full border-border bg-card px-0 text-[10px] text-foreground/80 hover:bg-muted sm:h-8 sm:w-fit sm:px-3 sm:text-xs"
                                   onClick={() => void downloadStoredImage(image, index)}
-                                  aria-label="download"
+                                  aria-label="Tải xuống"
                                 >
                                   <Download className="size-3 sm:size-4" />
-                                  <span className="hidden sm:inline">{"download"}</span>
+                                  <span className="hidden sm:inline">{"Tải xuống"}</span>
                                 </Button>
                               </div>
                             </div>
@@ -310,8 +310,8 @@ export function ImageResults({
                               )}
                             >
                             <div className="flex h-full min-h-16 flex-col items-center justify-center gap-1.5 px-2 py-2 text-center text-[11px] leading-4 text-rose-600 sm:gap-3 sm:px-6 sm:py-8 sm:text-sm sm:leading-6">
-                              <p className="font-medium">{"picture"} {index + 1}/{turn.images.length}</p>
-                              <span className="line-clamp-2 sm:line-clamp-none">{image.error || "Image generation failed"}</span>
+                              <p className="font-medium">{"Hình ảnh"} {index + 1}/{turn.images.length}</p>
+                              <span className="line-clamp-2 sm:line-clamp-none">{image.error || "Tạo hình ảnh thất bại"}</span>
                               <div className="flex items-center gap-2">
                                 {isTimeoutError && (
                                   <button
@@ -319,7 +319,7 @@ export function ImageResults({
                                     onClick={() => void onTimeoutRetryContinue(image.taskId!)}
                                     className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-medium text-emerald-600 shadow-sm transition hover:bg-emerald-200 sm:px-3 sm:text-xs"
                                   >
-                                    {"Keep waiting"}
+                                    {"Tiếp tục chờ"}
                                   </button>
                                 )}
                                 <button
@@ -327,14 +327,14 @@ export function ImageResults({
                                   onClick={() => void onRetryImage(selectedConversation.id, turn.id, image.id)}
                                   className="rounded-full bg-card px-2 py-1 text-[10px] font-medium text-rose-600 shadow-sm transition hover:bg-rose-100 sm:px-3 sm:text-xs"
                                 >
-                                  {"Regenerate this one"}
+                                  {"Tạo lại ảnh này"}
                                 </button>
                               </div>
                             </div>
                             </div>
                             <div className="flex flex-col gap-1 px-0.5 py-1 text-[10px] sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:py-3 sm:text-xs">
                               <div className="min-w-0 text-muted-foreground">
-                                <span>{"result"} {index + 1}</span>
+                                <span>{"Kết quả"} {index + 1}</span>
                                 {image.durationMs != null ? <span className="text-muted-foreground sm:ml-2">{formatDuration(image.durationMs)}</span> : null}
                                 <span className="block text-transparent">-</span>
                               </div>
@@ -374,7 +374,7 @@ export function ImageResults({
                               )}
                             </div>
                             <p className="text-[11px] font-medium leading-4 sm:text-sm">
-                              {"picture"} {index + 1}/{turn.images.length}
+                              {"Hình ảnh"} {index + 1}/{turn.images.length}
                             </p>
                             <p className="text-[10px] leading-4 text-muted-foreground sm:text-xs">
                               {imageStatusLabel}
@@ -398,7 +398,7 @@ export function ImageResults({
                         className="ml-3 inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-700 transition hover:bg-amber-200 hover:text-amber-900"
                       >
                         <EyeOff className="size-3" />
-                        {"ignore errors"}
+                        {"Bỏ qua lỗi"}
                       </button>
                     </div>
                   ) : null}
@@ -410,13 +410,13 @@ export function ImageResults({
                       className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
                       <RotateCcw className="size-3" />
-                      {"Regenerate all"}
+                      {"Tạo lại tất cả"}
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeleteResults(selectedConversation.id, turn.id)}
                       className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition hover:bg-rose-50 hover:text-rose-500"
-                      aria-label="Delete generated results"
+                      aria-label="Xóa kết quả đã tạo"
                     >
                       <Trash2 className="size-3" />
                     </button>
@@ -436,17 +436,17 @@ function getTurnStatusLabel(status: ImageTurnStatus) {
     return "Queuing";
   }
   if (status === "generating") {
-    return "Processing";
+    return "Đang xử lý";
   }
   if (status === "success") {
-    return "Completed";
+    return "Hoàn tất";
   }
-  return "fail";
+  return "Lỗi";
 }
 
 const PROGRESS_LABELS: Record<string, string> = {
   getting_account: "Confirm available accounts",
-  uploading: "Upload pictures",
+  uploading: "Tải ảnh lên",
   bootstrapping: "Warm up home page",
   getting_token: "Get token",
   preparing_conversation: "Prepare for session",

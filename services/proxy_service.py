@@ -103,7 +103,13 @@ class FlareSolverrClearanceProvider:
         self.flaresolverr_url = str(flaresolverr_url or "").strip().rstrip("/")
         self._request_method = request_method or self._urllib_post
 
-    def get_clearance(self, target_url: str, proxy_url: str = "", timeout_sec: int = 60) -> ClearanceBundle | None:
+    def get_clearance(
+        self,
+        target_url: str,
+        proxy_url: str = "",
+        timeout_sec: int = 60,
+        account_email: str = "",
+    ) -> ClearanceBundle | None:
         if not self.flaresolverr_url:
             return None
 
@@ -116,6 +122,8 @@ class FlareSolverrClearanceProvider:
         proxy_url = normalize_proxy_url(proxy_url)
         if proxy_url:
             payload["proxy"] = {"url": proxy_url}
+        if account_email and str(account_email).strip():
+            payload["account_email"] = str(account_email).strip()
 
         endpoint = f"{self.flaresolverr_url}/v1"
         try:
@@ -302,7 +310,16 @@ class ProxySettingsStore:
 
             flaresolverr_url = str(profile.clearance.get("flaresolverr_url") or "").strip()
             provider = self._get_provider(flaresolverr_url)
-            new_bundle = provider.get_clearance(target_url, proxy_url=profile.proxy_url, timeout_sec=profile.timeout_sec)
+            account_email = str(account.get("email") or "").strip() if isinstance(account, dict) else ""
+            if account_email:
+                new_bundle = provider.get_clearance(
+                    target_url,
+                    proxy_url=profile.proxy_url,
+                    timeout_sec=profile.timeout_sec,
+                    account_email=account_email,
+                )
+            else:
+                new_bundle = provider.get_clearance(target_url, proxy_url=profile.proxy_url, timeout_sec=profile.timeout_sec)
             if new_bundle is not None:
                 expires_at = time.time() + profile.refresh_interval if profile.refresh_interval else None
                 if (

@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,6 +18,12 @@ from utils.helper import anonymize_token, split_image_model
 
 
 class AccountCapabilityTests(unittest.TestCase):
+    @staticmethod
+    def mature_accounts(service: AccountService, *tokens: str) -> None:
+        added_at = (datetime.now(timezone.utc) - timedelta(days=31)).strftime("%Y-%m-%d %H:%M:%S")
+        for token in tokens:
+            service.update_account(token, {"added_at": added_at}, quiet=True)
+
     def test_image_accounts_require_positive_quota(self) -> None:
         self.assertFalse(
             AccountService._is_image_account_available(
@@ -85,6 +92,7 @@ class AccountCapabilityTests(unittest.TestCase):
                     {"access_token": "token-pro", "type": "Pro", "status": "正常", "quota": 3},
                 ]
             )
+            self.mature_accounts(service, "token-plus", "token-pro")
 
             service.fetch_remote_info = lambda access_token, event="fetch_remote_info": service.get_account(access_token)
 
@@ -96,7 +104,30 @@ class AccountCapabilityTests(unittest.TestCase):
             self.assertEqual(plus_token, "token-plus")
             self.assertEqual(pro_token, "token-pro")
 
-    def test_refresh_accounts_can_remove_invalid_token_without_confirmation_delay(self) -> None:
+    def test_text_cooldown_skips_rate_limited_account(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            service = AccountService(JSONStorageBackend(Path(tmp_dir) / "accounts.json"))
+            service.add_account_items(
+                [
+                    {"access_token": "token-1", "status": "正常"},
+                    {"access_token": "token-2", "status": "正常"},
+                ]
+            )
+            self.mature_accounts(service, "token-1", "token-2")
+            service.cooldown_text_account("token-1", 60)
+
+            self.assertEqual(service.get_text_access_token(), "token-2")
+
+    def test_image_limited_account_remains_available_for_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            service = AccountService(JSONStorageBackend(Path(tmp_dir) / "accounts.json"))
+            service.add_account_items([{"access_token": "limited", "status": "限流", "quota": 0}])
+            self.mature_accounts(service, "limited")
+
+            self.assertFalse(service._is_image_account_available(service.get_account("limited")))
+            self.assertEqual(service.get_text_access_token(), "limited")
+
+    def test_refresh_accounts_preserves_invalid_token_for_attention(self) -> None:
         original_value = config.data.get("auto_remove_invalid_accounts")
         config.data["auto_remove_invalid_accounts"] = True
         try:
@@ -112,8 +143,12 @@ class AccountCapabilityTests(unittest.TestCase):
 
                 self.assertEqual(result["refreshed"], 0)
                 self.assertEqual(len(result["errors"]), 1)
-                self.assertEqual(result["items"], [])
-                self.assertIsNone(service.get_account("invalid-token"))
+                self.assertEqual(len(result["items"]), 1)
+                account = service.get_account("invalid-token")
+                self.assertIsNotNone(account)
+                self.assertEqual(account["status"], "异常")
+                self.assertTrue(account["needs_attention"])
+                self.assertEqual(account["error_source"], "refresh_accounts")
         finally:
             if original_value is None:
                 config.data.pop("auto_remove_invalid_accounts", None)

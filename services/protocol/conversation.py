@@ -17,12 +17,14 @@ from services.image_storage_service import image_storage_service
 from services.openai_backend_api import ImageContentPolicyError, ImagePollTimeoutError, OpenAIBackendAPI
 from utils.helper import (
     IMAGE_MODELS,
+    UpstreamHTTPError,
     extract_image_from_message_content,
     is_codex_image_model,
     is_supported_image_model,
     split_image_model,
 )
 from utils.image_tokens import count_image_content_tokens
+from utils.error_localization import localize_error_message
 from utils.log import logger
 
 
@@ -60,7 +62,7 @@ class ImageGenerationError(Exception):
 
 
 def public_image_error_message(message: str) -> str:
-    text = str(message or "").strip()
+    text = localize_error_message(message)
     lower = text.lower()
     if any(item in lower for item in ("backend-api/", "status=", "body=", "chatgpt.com", "upstreamhttperror")):
         return "The image generation request failed. Please try again later."
@@ -72,6 +74,10 @@ def is_token_invalid_error(message: str) -> bool:
     return (
         "token_invalidated" in text
         or "token_revoked" in text
+        or "token_expired" in text
+        or "authentication token is expired" in text
+        or "authentication token has expired" in text
+        or "provided authentication token is expired" in text
         or "authentication token has been invalidated" in text
         or "invalidated oauth token" in text
     )
@@ -166,6 +172,37 @@ def message_text(content: Any) -> str:
     return ""
 
 
+def remote_image_urls(content: object) -> list[str]:
+    if not isinstance(content, list):
+        return []
+    urls: list[str] = []
+    for item in content:
+        if not isinstance(item, dict) or str(item.get("type") or "") not in {"image_url", "input_image", "image"}:
+            continue
+        value = item.get("image_url") or item.get("url")
+        if isinstance(value, dict):
+            value = value.get("url")
+        url = str(value or "").strip()
+        if url.startswith(("http://", "https://")) and url not in urls:
+            urls.append(url)
+    return urls
+
+
+def remote_image_prompt(urls: list[str]) -> str:
+    return (
+        "The following JSON contains public image URLs. Open and inspect every URL before answering. "
+        "Describe only details actually visible in the images; do not infer or fabricate. "
+        "When choosing a photo or conversation topic, always prioritize the main person first: "
+        "their clearly visible action, expression, clothing, or experience, then the setting directly connected to them. "
+        "Do not choose small, peripheral, or background objects as the topic, even when they are distinctive; "
+        "such details are ineligible and must score below 6/10. If several photos are provided, compare all of them "
+        "and choose the most salient subject-centered moment that is immediately recognizable without close inspection. "
+        "Only prioritize scenery when no clear person is present. "
+        "If a URL cannot be accessed, identify that URL clearly.\n"
+        + json.dumps({"image_urls": urls}, ensure_ascii=False)
+    )
+
+
 def normalize_messages(messages: object, system: Any = None) -> list[dict[str, Any]]:
     normalized = []
     if config.global_system_prompt:
@@ -180,9 +217,16 @@ def normalize_messages(messages: object, system: Any = None) -> list[dict[str, A
             role = message.get("role", "user")
             content = message.get("content", "")
             text = message_text(content)
+            urls = remote_image_urls(content) if role == "user" else []
+            if urls:
+                text = "\n\n".join(part for part in (text, remote_image_prompt(urls)) if part)
             images: list[tuple[bytes, str]] = []
             if role == "user":
-                images.extend(extract_image_from_message_content(content))
+                inline_content = [
+                    part for part in content
+                    if not isinstance(part, dict) or not remote_image_urls([part])
+                ] if isinstance(content, list) else content
+                images.extend(extract_image_from_message_content(inline_content))
                 if isinstance(content, list):
                     for part in content:
                         if not isinstance(part, dict) or part.get("type") != "image":
@@ -713,6 +757,9 @@ def text_backend(model: str = "auto") -> OpenAIBackendAPI:
 def stream_text_deltas(backend: OpenAIBackendAPI, request: ConversationRequest) -> Iterator[str]:
     attempted_tokens: set[str] = set()
     token = getattr(backend, "access_token", "")
+    close_initial_backend = getattr(backend, "close", None)
+    if callable(close_initial_backend):
+        close_initial_backend()
     emitted = False
     while True:
         if token and token in attempted_tokens:
@@ -739,6 +786,21 @@ def stream_text_deltas(backend: OpenAIBackendAPI, request: ConversationRequest) 
             return
         except Exception as exc:
             error_message = str(exc)
+            if (
+                token
+                and not emitted
+                and isinstance(exc, UpstreamHTTPError)
+                and exc.status_code == 429
+            ):
+                cooldown_seconds = exc.retry_after if exc.retry_after is not None else 60
+                account_service.cooldown_text_account(token, cooldown_seconds)
+                logger.warning({
+                    "event": "text_upstream_429",
+                    "upstream_context": exc.context,
+                    "retry_count": 0,
+                    "cooldown_seconds": max(5, min(int(cooldown_seconds or 60), 300)),
+                })
+                raise
             if token and not emitted and is_token_invalid_error(error_message):
                 refreshed_token = account_service.refresh_access_token(token, force=True, event="text_stream")
                 if refreshed_token and refreshed_token != token and refreshed_token not in attempted_tokens:
@@ -754,7 +816,9 @@ def stream_text_deltas(backend: OpenAIBackendAPI, request: ConversationRequest) 
             raise
         finally:
             if active_backend is not None:
-                active_backend.close()
+                close_backend = getattr(active_backend, "close", None)
+                if callable(close_backend):
+                    close_backend()
 
 
 def collect_text(backend: OpenAIBackendAPI, request: ConversationRequest) -> str:

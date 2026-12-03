@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from services.protocol.error_response import anthropic_error_response, openai_error_response
+from utils.error_localization import localize_error_detail
 
 
 def _is_openai_compatible_path(path: str) -> bool:
@@ -35,7 +36,7 @@ def install_exception_handlers(app: FastAPI) -> None:
             return _compatible_error_response(request, exc.detail, exc.status_code, exc.headers)
         return JSONResponse(
             status_code=exc.status_code,
-            content={"detail": jsonable_encoder(exc.detail)},
+            content={"detail": jsonable_encoder(localize_error_detail(exc.detail))},
             headers=exc.headers,
         )
 

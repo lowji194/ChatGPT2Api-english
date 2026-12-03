@@ -8,9 +8,13 @@ from fastapi import HTTPException, Request
 from services.account_service import account_service
 from services.auth_service import auth_service
 from services.config import config
+from services.request_context import get_request_path
+from services.rental_service import RentalAccessError, rental_service
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 WEB_DIST_DIR = BASE_DIR / "web_dist"
+WEB_DIST_EN_DIR = BASE_DIR / "web_dist_en"
+SUPPORTED_WEB_LOCALES = {"vi", "en"}
 
 
 def extract_bearer_token(authorization: str | None) -> str:
@@ -30,9 +34,39 @@ def _legacy_admin_identity(token: str) -> dict[str, object] | None:
 def require_identity(authorization: str | None) -> dict[str, object]:
     token = extract_bearer_token(authorization)
     identity = _legacy_admin_identity(token) or auth_service.authenticate(token)
+    if identity is None and token.startswith("sk-rent-"):
+        if not get_request_path().startswith("/v1/"):
+            raise HTTPException(status_code=403, detail={"error": "Rental keys are API-only"})
+        try:
+            identity = rental_service.identify(token)
+        except RentalAccessError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"error": str(exc), "code": exc.code}) from exc
     if identity is None:
+        if token.startswith("sk-rent-"):
+            raise HTTPException(status_code=401, detail={"error": "API Key không hợp lệ", "code": "invalid_key"})
         raise HTTPException(status_code=401, detail={"error": "The access key is invalid or expired. Sign in again."})
     return identity
+
+
+def require_api_identity(
+    authorization: str | None,
+    *,
+    identity: dict[str, object] | None = None,
+    endpoint: str = "",
+    model: str = "",
+    summary: str = "API request",
+    request_text: str = "",
+    system_prompt: str = "",
+    user_message: str = "",
+    request_shape: dict[str, int] | None = None,
+) -> dict[str, object]:
+    verified = identity or require_identity(authorization)
+    if verified.get("role") == "rental":
+        try:
+            rental_service.consume(str(verified["id"]), endpoint, model)
+        except RentalAccessError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"error": str(exc), "code": exc.code}) from exc
+    return verified
 
 
 def require_auth_key(authorization: str | None) -> None:
@@ -114,11 +148,31 @@ def start_limited_account_watcher(stop_event: Event) -> Thread:
     return thread
 
 
-def resolve_web_asset(requested_path: str) -> Path | None:
-    if not WEB_DIST_DIR.exists():
+def resolve_request_locale(request: Request) -> str:
+    """Use a user override first, then edge country, then browser language."""
+    override = str(request.cookies.get("app_locale") or "").strip().lower()
+    if override in SUPPORTED_WEB_LOCALES:
+        return override
+    country = str(
+        request.headers.get("cf-ipcountry")
+        or request.headers.get("x-vercel-ip-country")
+        or request.headers.get("x-country-code")
+        or ""
+    ).strip().upper()
+    if country:
+        return "vi" if country == "VN" else "en"
+    accept_language = str(request.headers.get("accept-language") or "").lower()
+    return "vi" if accept_language.startswith("vi") else "en"
+
+
+def resolve_web_asset(requested_path: str, locale: str = "vi") -> Path | None:
+    selected_dir = WEB_DIST_DIR if locale == "vi" else WEB_DIST_EN_DIR
+    if not selected_dir.exists() and locale != "vi":
+        selected_dir = WEB_DIST_DIR
+    if not selected_dir.exists():
         return None
     clean_path = requested_path.strip("/")
-    base_dir = WEB_DIST_DIR.resolve()
+    base_dir = selected_dir.resolve()
     candidates = [base_dir / "index.html"] if not clean_path else [
         base_dir / Path(clean_path),
         base_dir / clean_path / "index.html",

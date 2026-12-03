@@ -217,31 +217,44 @@ class DatabaseStorageBackend(StorageBackend):
             session.close()
 
     def save_accounts(self, accounts: list[dict[str, Any]]) -> None:
+        self._save_account_snapshot(accounts)
+
+    def save_accounts_allow_empty(self, accounts: list[dict[str, Any]]) -> None:
+        """Explicitly allow the intentional expiration of the last trash record."""
+        self._save_account_snapshot(accounts, allow_empty=True)
+
+    def _save_account_snapshot(self, accounts: list[dict[str, Any]], *, allow_empty: bool = False) -> None:
+        normalized: list[tuple[str, str | None, str]] = []
+        seen_hashes: set[str] = set()
+        for item in accounts:
+            if not isinstance(item, dict):
+                continue
+            token = str(item.get("access_token") or "").strip()
+            if not token:
+                continue
+            token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+            if token_hash in seen_hashes:
+                continue
+            seen_hashes.add(token_hash)
+            email = str(item.get("email") or "").strip() or None
+            normalized.append((token, email, json.dumps(item, ensure_ascii=False)))
+
         session = self.Session()
         try:
+            existing_count = session.query(AccountModel).count()
+            if existing_count > 0 and not normalized and not allow_empty:
+                raise RuntimeError("Refusing to replace a non-empty account database with an empty snapshot")
+
+            # Deletion and replacement must be one transaction. Never commit an
+            # empty intermediate state: a crash or SIGKILL must roll everything back.
             session.query(AccountModel).delete()
-            session.commit()
-            self._reset_auto_increment("accounts")
-            seen_hashes: set[str] = set()
-            for item in accounts:
-                if not isinstance(item, dict):
-                    continue
-                token = str(item.get("access_token") or "").strip()
-                if not token:
-                    continue
-                token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-                if token_hash in seen_hashes:
-                    continue
-                seen_hashes.add(token_hash)
-
-                email = str(item.get("email") or "").strip() or None
-
+            for token, email, serialized in normalized:
                 session.add(
                     AccountModel(
                         access_token=token,
-                        access_token_hash=token_hash,
+                        access_token_hash=hashlib.sha256(token.encode("utf-8")).hexdigest(),
                         email=email,
-                        data=json.dumps(item, ensure_ascii=False),
+                        data=serialized,
                     )
                 )
             session.commit()

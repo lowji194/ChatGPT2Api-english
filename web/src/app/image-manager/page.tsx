@@ -91,7 +91,7 @@ function ImageManagerContent() {
   const [dialogVisible, setDialogVisible] = useState(false);
   const deleteTargetRef = useRef<ManagedImage | null>(null);
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
-  const [deleteMode, setDeleteMode] = useState<"selected" | "filtered" | "byDate" | null>(null);
+  const [deleteMode, setDeleteMode] = useState<"đã chọn" | "filtered" | "byDate" | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
   const filteredItems = selectedTags.length > 0
@@ -125,7 +125,7 @@ function ImageManagerContent() {
       setSelectedPaths((current) => current.filter((path) => data.items.some((item) => imageKey(item) === path)));
       setPage(1);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to load image");
+      toast.error(error instanceof Error ? error.message : "Không thể tải hình ảnh");
     } finally {
       setIsLoading(false);
     }
@@ -149,9 +149,9 @@ function ImageManagerContent() {
       await deleteManagedImages({ paths: [deleteTarget.rel] });
       setItems((prev) => prev.filter((item) => item.rel !== deleteTarget.rel));
       setSelectedPaths((prev) => prev.filter((p) => p !== imageKey(deleteTarget)));
-      toast.success("Picture deleted");
+      toast.success("Đã xóa hình ảnh");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Delete failed");
+      toast.error(error instanceof Error ? error.message : "Xóa thất bại");
     } finally {
       setIsDeleting(false);
       closeDialog();
@@ -165,7 +165,7 @@ function ImageManagerContent() {
       const tagsData = await fetchImageTags();
       setAllTags(tagsData.tags);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to set label");
+      toast.error(error instanceof Error ? error.message : "Không thể đặt nhãn");
     }
   };
 
@@ -174,7 +174,7 @@ function ImageManagerContent() {
     if (!tag) return;
     const current = item.tags ?? [];
     if (current.includes(tag)) {
-      toast.error("Tag already exists");
+      toast.error("Nhãn đã tồn tại");
       return;
     }
     void handleSetTags(item, [...current, tag]);
@@ -205,7 +205,7 @@ function ImageManagerContent() {
       })));
       toast.success(`Tag " ${tag} " has been deleted, affecting ${result.removed_from} pictures`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to delete tag");
+      toast.error(error instanceof Error ? error.message : "Không thể xóa nhãn");
     }
   };
 
@@ -245,7 +245,7 @@ function ImageManagerContent() {
       setSelectedPaths([]);
       await loadImages();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to delete picture");
+      toast.error(error instanceof Error ? error.message : "Không thể xóa hình ảnh");
     } finally {
       setIsDeleting(false);
     }
@@ -259,7 +259,7 @@ function ImageManagerContent() {
       await downloadImages(paths);
       toast.success(`Downloaded ${paths.length} pictures`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Download failed");
+      toast.error(error instanceof Error ? error.message : "Tải xuống thất bại");
     } finally {
       setIsDownloading(false);
     }
@@ -276,9 +276,9 @@ function ImageManagerContent() {
   return (
     <section className="space-y-5">
       <PageHeader
-        eyebrow="Assets"
-        title="Image library"
-        description="Browse, tag, download, and manage generated images."
+        eyebrow="Tài nguyên"
+        title="Thư viện hình ảnh"
+        description="Xem và quản lý hình ảnh đã tạo."
         actions={
           <>
           <DateRangeFilter startDate={startDate} endDate={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
@@ -301,7 +301,7 @@ function ImageManagerContent() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-muted-foreground">
             <Tag className="mr-1 inline size-3.5" />
-            {"Tag filter:"}
+            {"Lọc theo nhãn:"}
           </span>
           {allTags.map((tag) => {
             const isPressing = pressingTag === tag;
@@ -338,7 +338,7 @@ function ImageManagerContent() {
             <button type="button" onClick={() => setSelectedTags([])}>
               <Badge variant="secondary" className="cursor-pointer rounded-md">
                 <X className="mr-0.5 size-3" />
-                {"Clear"}
+                {"Xóa lọc"}
               </Badge>
             </button>
           ) : null}
@@ -350,30 +350,30 @@ function ImageManagerContent() {
         {storage ? (
           <>
             <div className="rounded-xl border border-border bg-card/80 p-3">
-              <div className="text-xs text-muted-foreground">{"Total disk size"}</div>
+              <div className="text-xs text-muted-foreground">{"Dung lượng lưu trữ"}</div>
               <div className="text-lg font-bold text-foreground">{storage.disk_total_mb >= 1024 ? `${(storage.disk_total_mb / 1024).toFixed(1)} GB` : `${storage.disk_total_mb} MB`}</div>
             </div>
             <div className="rounded-xl border border-border bg-card/80 p-3">
-              <div className="text-xs text-muted-foreground">{"remaining space"}</div>
+              <div className="text-xs text-muted-foreground">{"dung lượng còn lại"}</div>
               <div className={`text-lg font-bold ${storage.disk_free_mb < 200 ? "text-red-500" : storage.disk_free_mb < 500 ? "text-yellow-500" : "text-green-600"}`}>{storage.disk_free_mb >= 1024 ? `${(storage.disk_free_mb / 1024).toFixed(1)} GB` : `${storage.disk_free_mb} MB`}</div>
             </div>
             <div className="rounded-xl border border-border bg-card/80 p-3">
-              <div className="text-xs text-muted-foreground">{"Number of pictures"}</div>
+              <div className="text-xs text-muted-foreground">{"Số lượng hình ảnh"}</div>
               <div className="text-lg font-bold text-foreground">{storage.image_count}</div>
             </div>
             <div className="rounded-xl border border-border bg-card/80 p-3">
-              <div className="text-xs text-muted-foreground">{"Picture occupation"}</div>
+              <div className="text-xs text-muted-foreground">{"Dung lượng hình ảnh"}</div>
               <div className="text-lg font-bold text-foreground">{storage.image_size_mb >= 1024 ? `${(storage.image_size_mb / 1024).toFixed(1)} GB` : `${storage.image_size_mb} MB`}</div>
             </div>
             <div className="rounded-xl border border-border bg-card/80 p-3 col-span-2 flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-muted-foreground w-full">{"Quick operation"}</span>
+              <span className="text-xs text-muted-foreground w-full">{"Thao tác nhanh"}</span>
               <Button size="sm" variant="outline" className="h-7 text-xs" disabled={storageLoading} onClick={() => { void loadStorage(); }}>
                 <RefreshCw className={`mr-1 size-3 ${storageLoading ? "animate-spin" : ""}`} />Refresh
               </Button>
               <Button size="sm" variant="outline" className="h-7 text-xs"
                 onClick={async () => {
                   try { const r = await compressAllImages(); setCompressResult(`Compressed ${r.saved_mb} MB`); void loadStorage(); }
-                  catch { setCompressResult("Compression failed"); }
+                  catch { setCompressResult("Nén hình ảnh thất bại"); }
                 }}>
                 <Archive className="size-3.5" aria-hidden="true" />
                 Compress
@@ -388,7 +388,7 @@ function ImageManagerContent() {
                   const r = await deleteToTarget(targetFreeMb);
                   toast.success(`${r.removed} pictures deleted, ${r.freed_mb ?? 0} MB freed`);
                   void loadStorage();
-                } catch { toast.error("Cleanup failed"); }
+                } catch { toast.error("Dọn dẹp thất bại"); }
               }} className="flex items-center gap-1">
                 <Button size="sm" variant="outline" className="h-7 text-xs border-amber-200 text-amber-700" type="submit">
                   <Eraser className="size-3.5" aria-hidden="true" />
@@ -396,14 +396,14 @@ function ImageManagerContent() {
                 </Button>
                 <Input className="h-7 w-14 text-xs text-center px-1" type="number" min={50} value={targetFreeMb}
                   onChange={(e) => setTargetFreeMb(Number(e.target.value) || 500)} />
-                <span className="text-xs text-muted-foreground">{"MB remaining"}</span>
+                <span className="text-xs text-muted-foreground">{"MB còn trống"}</span>
               </form>
               {compressResult ? <span className="text-xs text-green-600 ml-1">{compressResult}</span> : null}
             </div>
           </>
         ) : (
           <div className="rounded-xl border border-border bg-card/80 p-3 col-span-full text-center text-sm text-muted-foreground">
-            {storageLoading ? "Load storage information..." : "Failed to load storage information"}
+            {storageLoading ? "Đang tải thông tin lưu trữ..." : "Không thể tải thông tin lưu trữ"}
           </div>
         )}
       </div>
@@ -411,17 +411,17 @@ function ImageManagerContent() {
       {/* Delete by date dialog */}
       <Dialog open={deleteMode === "byDate"} onOpenChange={() => setDeleteMode(null)}>
         <DialogContent className="sm:max-w-md rounded-2xl">
-          <DialogHeader><DialogTitle>{"Delete pictures by date"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{"Xóa hình ảnh theo ngày"}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <label className="text-sm text-foreground/80 shrink-0">{"delete"}</label>
+              <label className="text-sm text-foreground/80 shrink-0">{"Xóa"}</label>
               <Input className="h-9 text-sm" type="date" value={deleteStartDate} onChange={(e) => setDeleteStartDate(e.target.value)} />
-              <span className="text-sm text-muted-foreground">{"before pictures"}</span>
+              <span className="text-sm text-muted-foreground">{"hình ảnh trước"}</span>
             </div>
-            <p className="text-xs text-muted-foreground">{"This action is irreversible and will permanently delete all images and their thumbnails for matching dates."}</p>
+            <p className="text-xs text-muted-foreground">{"Thao tác này không thể hoàn tác và sẽ xóa vĩnh viễn các hình ảnh cùng ảnh thu nhỏ trong ngày đã chọn."}</p>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteMode(null)}>{"Cancel"}</Button>
+            <Button variant="ghost" onClick={() => setDeleteMode(null)}>{"Hủy"}</Button>
             <Button variant="destructive" disabled={!deleteStartDate || isDeleting}
               onClick={async () => {
                 if (!deleteStartDate) return;
@@ -432,11 +432,11 @@ function ImageManagerContent() {
                   setDeleteMode(null);
                   void loadStorage();
                   void loadImages();
-                } catch { toast.error("Delete failed"); }
+                } catch { toast.error("Xóa thất bại"); }
                 finally { setIsDeleting(false); }
               }}>
               {isDeleting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-              {"Confirm deletion"}
+              {"Xác nhận xóa"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -451,11 +451,11 @@ function ImageManagerContent() {
               {selectedTags.length > 0 ? <span className="text-muted-foreground">(from {items.length})</span> : null}
               <label className="flex items-center gap-2">
                 <Checkbox className={IMAGE_MANAGER_CHECKBOX_CLASS} checked={currentPageSelected} onCheckedChange={(checked) => togglePaths(currentRows.map(imageKey), Boolean(checked))} />
-                {"Select all on this page"}
+                {"Chọn tất cả trên trang"}
               </label>
               <label className="flex items-center gap-2">
                 <Checkbox className={IMAGE_MANAGER_CHECKBOX_CLASS} checked={allSelected} onCheckedChange={(checked) => togglePaths(filteredItems.map(imageKey), Boolean(checked))} />
-                {"Select all results"}
+                {"Chọn toàn bộ kết quả"}
               </label>
               {selectedPaths.length > 0 ? <span>{selectedPaths.length} selected</span> : null}
             </div>
@@ -465,15 +465,15 @@ function ImageManagerContent() {
                 Refresh
               </Button>
               <button type="button" className="text-sm text-muted-foreground hover:text-foreground disabled:text-muted-foreground" onClick={() => setSelectedPaths([])} disabled={selectedPaths.length === 0 || isDeleting}>
-                {"Deselect"}
+                {"Bỏ chọn"}
               </button>
               <Button variant="outline" className="h-8 rounded-lg border-border bg-card px-3 text-foreground/80 hover:bg-muted" onClick={() => void handleBatchDownload()} disabled={selectedPaths.length === 0 || isDownloading || isDeleting}>
                 {isDownloading ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />}
-                {"Download selected"}
+                {"Tải mục đã chọn"}
               </Button>
-              <Button variant="outline" className="h-8 rounded-lg border-rose-200 bg-card px-3 text-rose-600 hover:bg-rose-50" onClick={() => setDeleteMode("selected")} disabled={selectedPaths.length === 0 || isDeleting}>
+              <Button variant="outline" className="h-8 rounded-lg border-rose-200 bg-card px-3 text-rose-600 hover:bg-rose-50" onClick={() => setDeleteMode("đã chọn")} disabled={selectedPaths.length === 0 || isDeleting}>
                 <Trash2 className="size-4" />
-                {"Delete selected"}
+                {"Xóa mục đã chọn"}
               </Button>
             </div>
           </div>
@@ -492,14 +492,11 @@ function ImageManagerContent() {
                     }}
                   >
                     <img
-                      src={item.thumbnail_url || item.url}
+                      src={item.url}
                       alt={item.name}
-                      className="h-full w-full object-cover transition group-hover:scale-[1.02]"
-                      onError={(event) => {
-                        if (event.currentTarget.src !== item.url) {
-                          event.currentTarget.src = item.url;
-                        }
-                      }}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover contrast-[1.03] saturate-[1.04] transition duration-300 group-hover:scale-[1.02]"
                     />
                     <span className="absolute right-2 bottom-2 rounded-full bg-black/50 p-2 text-white opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
                       <Maximize2 className="size-4" />
@@ -508,7 +505,7 @@ function ImageManagerContent() {
                   <button
                     type="button"
                     className="absolute top-2 right-2 z-10 inline-flex size-7 items-center justify-center rounded-full bg-black/50 text-white opacity-100 transition hover:bg-red-600 sm:opacity-0 sm:group-hover:opacity-100"
-                    title="Delete picture"
+                    title="Xóa hình ảnh"
                     onClick={(e) => {
                       e.stopPropagation();
                       openDeleteDialog(item);
@@ -529,7 +526,7 @@ function ImageManagerContent() {
                         size="icon"
                         className="size-8 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground/80"
                         onClick={() => void handleSingleDownload(item)}
-                        title="Download pictures"
+                        title="Tải hình ảnh"
                       >
                         <Download className="size-4" />
                       </Button>
@@ -539,9 +536,9 @@ function ImageManagerContent() {
                         className="size-8 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground/80"
                         onClick={() => {
                           void navigator.clipboard.writeText(item.url);
-                          toast.success("Image URL copied");
+                          toast.success("Đã sao chép URL hình ảnh");
                         }}
-                        title="Copy image URL"
+                        title="Sao chép URL hình ảnh"
                       >
                         <Copy className="size-4" />
                       </Button>
@@ -570,19 +567,19 @@ function ImageManagerContent() {
                         <button
                           type="button"
                           className="inline-flex size-5 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground hover:border-border hover:text-foreground/80"
-                          title="Add tag"
+                          title="Thêm nhãn"
                         >
                           <Plus className="size-3" />
                         </button>
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-56 p-2">
                         <div className="space-y-2">
-                          <div className="text-xs font-medium text-muted-foreground">{"Add tag"}</div>
+                          <div className="text-xs font-medium text-muted-foreground">{"Thêm nhãn"}</div>
                           <div className="flex gap-1">
                             <Input
                               value={tagInput}
                               onChange={(e) => setTagInput(e.target.value)}
-                              placeholder="Enter tag name"
+                              placeholder="Nhập tên nhãn"
                               className="h-8 text-xs"
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") {
@@ -635,22 +632,22 @@ function ImageManagerContent() {
               <ChevronRight className="size-4" />
             </Button>
           </div>
-          {!isLoading && filteredItems.length === 0 ? <div className="px-6 py-14 text-center text-sm text-muted-foreground">{"No picture found"}</div> : null}
+          {!isLoading && filteredItems.length === 0 ? <div className="px-6 py-14 text-center text-sm text-muted-foreground">{"Không tìm thấy hình ảnh"}</div> : null}
         </CardContent>
       </Card>
 
       <Dialog open={dialogVisible} onOpenChange={(open) => { if (!open) closeDialog(); }}>
         <DialogContent className="max-w-sm overflow-hidden rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="pr-8">{"Confirm deletion"}</DialogTitle>
+            <DialogTitle className="pr-8">{"Xác nhận xóa"}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-foreground/80">
-            {"Are you sure you want to delete this image? This operation is irreversible."}
+            {"Bạn có chắc muốn xóa hình ảnh này? Thao tác không thể hoàn tác."}
           </p>
           {deleteTarget ? (
             <div className="flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-muted p-3">
               <img
-                src={deleteTarget.thumbnail_url || deleteTarget.url}
+                src={deleteTarget.url}
                 alt=""
                 className="size-16 shrink-0 rounded-lg object-cover"
                 onError={(e) => { if (e.currentTarget.src !== deleteTarget.url) e.currentTarget.src = deleteTarget.url; }}
@@ -664,11 +661,11 @@ function ImageManagerContent() {
           ) : null}
           <DialogFooter>
             <Button variant="outline" onClick={closeDialog} className="rounded-xl">
-              {"Cancel"}
+              {"Hủy"}
             </Button>
             <Button variant="destructive" onClick={() => void handleDelete()} disabled={isDeleting} className="rounded-xl">
               {isDeleting ? <LoaderCircle className="mr-1 size-4 animate-spin" /> : <Trash2 className="mr-1 size-4" />}
-              {"delete"}
+              {"Xóa"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -681,21 +678,21 @@ function ImageManagerContent() {
         onOpenChange={setLightboxOpen}
         onIndexChange={setLightboxIndex}
       />
-      <Dialog open={deleteMode === "selected" || deleteMode === "filtered"} onOpenChange={(open) => (!open ? setDeleteMode(null) : null)}>
+      <Dialog open={deleteMode === "đã chọn" || deleteMode === "filtered"} onOpenChange={(open) => (!open ? setDeleteMode(null) : null)}>
         <DialogContent showCloseButton={false} className="rounded-2xl p-6">
           <DialogHeader className="gap-2">
-            <DialogTitle>{deleteMode === "filtered" ? "Delete images matching date" : "Delete selected pictures"}</DialogTitle>
+            <DialogTitle>{deleteMode === "filtered" ? "Xóa hình ảnh theo ngày" : "Xóa hình ảnh đã chọn"}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-foreground/80">
-            {"Confirm deletion"} {selectedCount} {"A picture? It cannot be restored after deletion."}
+            {"Xác nhận xóa"} {selectedCount} {"hình ảnh? Không thể khôi phục sau khi xóa."}
           </p>
           <DialogFooter>
             <Button variant="outline" className="rounded-xl" onClick={() => setDeleteMode(null)} disabled={isDeleting}>
-              {"Cancel"}
+              {"Hủy"}
             </Button>
             <Button className="rounded-xl bg-rose-600 text-white hover:bg-rose-700" onClick={() => void confirmDelete()} disabled={isDeleting || selectedCount === 0}>
               {isDeleting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-              {"Confirm deletion"}
+              {"Xác nhận xóa"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -703,14 +700,14 @@ function ImageManagerContent() {
       <Dialog open={Boolean(tagDeleteTarget)} onOpenChange={(open) => { if (!open) setTagDeleteTarget(null); }}>
         <DialogContent className="max-w-sm rounded-2xl">
           <DialogHeader>
-            <DialogTitle>{"Delete tag"}</DialogTitle>
+            <DialogTitle>{"Xóa nhãn"}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-foreground/80">
-            {"Are you sure you want to delete the label?"} <span className="font-semibold">"{tagDeleteTarget}"</span> {"? The tag will be removed from all images."}
+            {"Bạn có chắc muốn xóa nhãn"} <span className="font-semibold">"{tagDeleteTarget}"</span> {"? The tag will be removed from all images."}
           </p>
           <DialogFooter>
             <Button variant="outline" className="rounded-xl" onClick={() => setTagDeleteTarget(null)}>
-              {"Cancel"}
+              {"Hủy"}
             </Button>
             <Button
               variant="destructive"
@@ -720,7 +717,7 @@ function ImageManagerContent() {
                 setTagDeleteTarget(null);
               }}
             >
-              {"Confirm deletion"}
+              {"Xác nhận xóa"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -4,6 +4,8 @@ from typing import Any
 
 from fastapi.responses import JSONResponse
 
+from utils.error_localization import localize_error_message
+
 
 def _message_from_value(value: object) -> str:
     if isinstance(value, str):
@@ -28,12 +30,12 @@ def error_message_from_detail(detail: object) -> str:
                 messages.append(f"{location}: {message}")
             elif message:
                 messages.append(message)
-        return "; ".join(messages)
+        return localize_error_message("; ".join(messages))
     if isinstance(detail, dict):
         message = _message_from_value(detail.get("error")) or _message_from_value(detail)
         if message:
-            return message
-    return str(detail or "").strip()
+            return localize_error_message(message)
+    return localize_error_message(detail)
 
 
 def _default_error_type(status_code: int) -> str:
@@ -69,6 +71,8 @@ def openai_error_payload(
     param: object | None = None,
 ) -> dict[str, Any]:
     error_detail = detail.get("error") if isinstance(detail, dict) else None
+    if isinstance(detail, dict) and code is None:
+        code = detail.get("code")
     if isinstance(error_detail, dict):
         return {
             "error": {
@@ -118,6 +122,7 @@ def anthropic_error_response(
             "error": {
                 "type": error_type,
                 "message": error_message_from_detail(detail) or "request failed",
+                **({"code": detail["code"]} if isinstance(detail, dict) and detail.get("code") else {}),
             },
         },
         headers=headers,

@@ -268,7 +268,7 @@ class ImageTaskService:
                 if upstream:
                     message = upstream
                 else:
-                    message = "号池中没有可用账号或所有账号均被限流，请检查号池状态（账号额度、是否被封禁、是否到达生图上限）"
+                    message = "Hiện không có tài khoản khả dụng hoặc tất cả tài khoản đều đang tạm hết hạn mức tạo ảnh."
                 error = RuntimeError(message)
                 if account_email:
                     setattr(error, "account_email", account_email)
@@ -415,7 +415,7 @@ class ImageTaskService:
         for task in self._tasks.values():
             if task.get("status") in UNFINISHED_STATUSES:
                 task["status"] = TASK_STATUS_ERROR
-                task["error"] = "服务已重启，未完成的图片任务已中断"
+                task["error"] = "Dịch vụ vừa khởi động lại nên tác vụ tạo ảnh đang chạy trước đó đã bị ngắt; vui lòng tạo lại."
                 task["updated_at"] = _now_iso()
                 changed = True
         return changed

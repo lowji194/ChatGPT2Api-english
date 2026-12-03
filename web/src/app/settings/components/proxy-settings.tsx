@@ -38,7 +38,7 @@ export function ProxySettingsCard() {
       setFormUrl(data.proxy.url);
       setFormEnabled(data.proxy.enabled);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to load proxy configuration");
+      toast.error(error instanceof Error ? error.message : "Không thể tải cấu hình proxy");
     } finally {
       setIsLoading(false);
     }
@@ -58,7 +58,7 @@ export function ProxySettingsCard() {
 
   const handleSave = async () => {
     if (formEnabled && !formUrl.trim()) {
-      toast.error("The proxy address must be filled in when enabling the proxy");
+      toast.error("Phải nhập địa chỉ proxy khi bật proxy");
       return;
     }
     setIsSaving(true);
@@ -70,9 +70,9 @@ export function ProxySettingsCard() {
       setSettings(data.proxy);
       setFormUrl(data.proxy.url);
       setFormEnabled(data.proxy.enabled);
-      toast.success("Proxy configuration saved");
+      toast.success("Đã lưu cấu hình proxy");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Save failed");
+      toast.error(error instanceof Error ? error.message : "Lưu thất bại");
     } finally {
       setIsSaving(false);
     }
@@ -81,7 +81,7 @@ export function ProxySettingsCard() {
   const handleTest = async () => {
     const candidate = formUrl.trim();
     if (!candidate) {
-      toast.error("Please fill in the proxy address first");
+      toast.error("Vui lòng nhập địa chỉ proxy trước");
       return;
     }
     setIsTesting(true);
@@ -92,10 +92,10 @@ export function ProxySettingsCard() {
       if (data.result.ok) {
         toast.success(`Proxy available (${data.result.latency_ms} ms, HTTP ${data.result.status})`);
       } else {
-        toast.error(`Proxy unavailable: ${data.result.error ?? "Unknown error"}`);
+        toast.error(`Proxy unavailable: ${data.result.error ?? "Lỗi không xác định"}`);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Test proxy failed");
+      toast.error(error instanceof Error ? error.message : "Kiểm tra proxy thất bại");
     } finally {
       setIsTesting(false);
     }
@@ -110,7 +110,7 @@ export function ProxySettingsCard() {
               <Wifi className="size-5 text-foreground/80" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">{"Upstream proxy configuration"}</h2>
+              <h2 className="text-lg font-semibold tracking-tight">{"Cấu hình proxy thượng nguồn"}</h2>
               <p className="text-sm text-muted-foreground">
                 Configure the outbound proxy used for chatgpt.com requests. Sub2API and CPA requests are not affected.
               </p>
@@ -132,7 +132,7 @@ export function ProxySettingsCard() {
                 onChange={(event) => setFormEnabled(event.target.checked)}
               />
               <div className="space-y-0.5">
-                <div className="text-sm font-medium text-foreground">{"Enable proxy"}</div>
+                <div className="text-sm font-medium text-foreground">{"Bật proxy"}</div>
                 <div className="text-sm text-muted-foreground">
                   {"After closing, chatgpt.com requests will be connected directly. It will take effect immediately after saving, no need to restart."}
                 </div>
@@ -142,7 +142,7 @@ export function ProxySettingsCard() {
             <div className="space-y-2">
               <label className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
                 <PlugZap className="size-3.5" />
-                {"proxy address"}
+                {"Địa chỉ proxy"}
               </label>
               <Input
                 value={formUrl}
@@ -151,7 +151,7 @@ export function ProxySettingsCard() {
                 className="h-11 rounded-xl border-border bg-card font-mono text-xs"
               />
               <div className="text-xs text-muted-foreground">
-                {"support"} <code className="font-mono">http / https / socks4 / socks5 / socks5h</code>。
+                {"Hỗ trợ"} <code className="font-mono">http / https / socks4 / socks5 / socks5h</code>。
               </div>
             </div>
 
@@ -165,10 +165,10 @@ export function ProxySettingsCard() {
               >
                 {testResult.ok ? (
                   <>
-                    {"Proxy available: HTTP"} {testResult.status}{", time"} {testResult.latency_ms} ms
+                    {"Proxy khả dụng: HTTP"} {testResult.status}{", time"} {testResult.latency_ms} ms
                   </>
                 ) : (
-                  <>Proxy unavailable: {testResult.error ?? "Unknown error"} (took {testResult.latency_ms} ms)</>
+                  <>Proxy unavailable: {testResult.error ?? "Lỗi không xác định"} (took {testResult.latency_ms} ms)</>
                 )}
               </div>
             ) : null}
@@ -189,7 +189,7 @@ export function ProxySettingsCard() {
                 disabled={isTesting}
               >
                 {isTesting ? <LoaderCircle className="size-4 animate-spin" /> : <PlugZap className="size-4" />}
-                {"Test connectivity"}
+                {"Kiểm tra kết nối"}
               </Button>
             </div>
           </div>

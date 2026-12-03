@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowLeft,
@@ -12,7 +11,6 @@ import {
   KeyRound,
   LoaderCircle,
   LogIn,
-  ServerCog,
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -30,15 +28,13 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   createAccounts,
-  finishOAuthLogin,
-  startOAuthLogin,
+  updateCredentials,
   type Account,
   type AccountImportPayload,
-  type OAuthLoginStartResponse,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-type ImportMethod = "menu" | "token" | "session" | "codex-auth" | "account-json" | "oauth";
+type ImportMethod = "menu" | "token" | "session" | "codex-auth" | "account-json" | "credentials";
 
 type AccountImportDialogProps = {
   disabled?: boolean;
@@ -153,21 +149,23 @@ function MethodCard({
   description,
   icon: Icon,
   onClick,
+  tone = "surface-blue",
 }: {
   title: string;
   description: string;
   icon: typeof KeyRound;
   onClick: () => void;
+  tone?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full rounded-2xl border border-border bg-card p-0 text-left transition hover:border-border hover:bg-muted"
+      className={cn("w-full rounded-xl border p-0 text-left transition hover:-translate-y-0.5 hover:shadow-md", tone)}
     >
-      <Card className="rounded-2xl border-0 bg-transparent shadow-none">
-        <CardContent className="flex items-start gap-4 p-4">
-          <div className="rounded-xl bg-muted p-3 text-foreground/80">
+      <Card className="rounded-xl border-0 bg-transparent shadow-none">
+        <CardContent className="flex items-start gap-3 p-3.5">
+          <div className="rounded-lg bg-white/70 p-2.5 text-current dark:bg-white/10">
             <Icon className="size-5" />
           </div>
           <div className="space-y-1">
@@ -181,19 +179,16 @@ function MethodCard({
 }
 
 export function AccountImportDialog({ disabled, onImported }: AccountImportDialogProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<ImportMethod>("menu");
   const [tokenInput, setTokenInput] = useState("");
+  const [credentialsInput, setCredentialsInput] = useState("");
+  const [credentialsError, setCredentialsError] = useState("");
   const [sessionInput, setSessionInput] = useState("");
   const [codexAuthInput, setCodexAuthInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingAccountJsonImport, setPendingAccountJsonImport] = useState<PendingAccountJsonImport | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [oauthEmailHint, setOauthEmailHint] = useState("");
-  const [oauthSession, setOauthSession] = useState<OAuthLoginStartResponse | null>(null);
-  const [oauthCallbackInput, setOauthCallbackInput] = useState("");
-  const [oauthStarting, setOauthStarting] = useState(false);
 
   const txtInputRef = useRef<HTMLInputElement | null>(null);
   const accountJsonInputRef = useRef<HTMLInputElement | null>(null);
@@ -201,14 +196,12 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
   const resetState = () => {
     setMethod("menu");
     setTokenInput("");
+    setCredentialsInput("");
+    setCredentialsError("");
     setSessionInput("");
     setCodexAuthInput("");
     setPendingAccountJsonImport(null);
     setConfirmOpen(false);
-    setOauthEmailHint("");
-    setOauthSession(null);
-    setOauthCallbackInput("");
-    setOauthStarting(false);
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -222,7 +215,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
     const normalizedTokens = tokens.map((item) => item.trim()).filter(Boolean);
 
     if (normalizedTokens.length === 0) {
-      toast.error("Please provide at least one available Token first");
+      toast.error("Vui lòng nhập ít nhất một token hợp lệ");
       return;
     }
 
@@ -236,95 +229,52 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
       if ((data.errors?.length ?? 0) > 0) {
         const firstError = data.errors?.[0]?.error;
         toast.error(
-          `${successText ?? "Import completed"}, ${data.added ?? 0} new, refreshed ${data.refreshed ?? 0}, failed ${data.errors?.length ?? 0}${firstError ? `, first error: ${firstError}` : ""}`,
+          `${successText ?? "Hoàn tất nhập tài khoản"}: thêm mới ${data.added ?? 0}, cập nhật ${data.updated ?? 0}, làm mới ${data.refreshed ?? 0}, lỗi ${data.errors?.length ?? 0}${firstError ? `. Lỗi đầu tiên: ${firstError}` : ""}`,
         );
       } else {
         toast.success(
-          `${successText ?? "Import completed"}, added ${data.added ?? 0}, skipped ${data.skipped ?? 0} duplicates; account information was refreshed automatically`,
+          `${successText ?? "Hoàn tất nhập tài khoản"}: thêm mới ${data.added ?? 0}, cập nhật ${data.updated ?? 0}; thông tin tài khoản đã được làm mới`,
         );
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to import account";
+      const message = error instanceof Error ? error.message : "Không thể nhập tài khoản";
       toast.error(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleImportCredentials = async () => {
+    setCredentialsError("");
+    if (!credentialsInput.trim()) {
+      setCredentialsError("Vui lòng nhập ít nhất một tài khoản.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const data = await updateCredentials({ raw: credentialsInput });
+      if (!data.ok || !data.updated_count) throw new Error("Chưa lưu được tài khoản.");
+      onImported(data.items);
+      setOpen(false);
+      resetState();
+      toast.success(`Đã lưu ${data.updated_count} tài khoản. Worker sẽ tự đăng nhập tài khoản chưa có refresh token Codex.`);
+    } catch (error) {
+      setCredentialsError(error instanceof Error ? error.message : "Không thể nhập tài khoản.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleImportTokenText = async () => {
-    await submitTokens(splitTokens(tokenInput), "Access Token import completed");
+    await submitTokens(splitTokens(tokenInput), "Đã xử lý Access Token");
   };
 
-  // 起授权：拿 authorize URL，立刻在新窗口打开，方便用户登录
-  const handleStartOAuth = async () => {
-    setOauthStarting(true);
+  const handleCopySessionUrl = async () => {
     try {
-      const data = await startOAuthLogin(oauthEmailHint.trim());
-      setOauthSession(data);
-      setOauthCallbackInput("");
-      if (typeof window !== "undefined") {
-        window.open(data.authorize_url, "_blank", "noopener,noreferrer");
-      }
-      toast.success("The OpenAI authorization page has been opened. Please copy the callback URL back after logging in.");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "OAuth initialization failed";
-      toast.error(message);
-    } finally {
-      setOauthStarting(false);
-    }
-  };
-
-  // 用粘贴回来的 callback URL 完成换 token + 落盘
-  const handleFinishOAuth = async () => {
-    if (!oauthSession) {
-      toast.error("Please click \"Open Authorization Page\" first to obtain the session");
-      return;
-    }
-    const trimmed = oauthCallbackInput.trim();
-    if (!trimmed) {
-      toast.error("Please paste callback URL or code");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const data = await finishOAuthLogin(oauthSession.session_id, trimmed);
-      onImported(data.items);
-      setOpen(false);
-      resetState();
-
-      if ((data.errors?.length ?? 0) > 0) {
-        const firstError = data.errors?.[0]?.error;
-        toast.error(
-          `OAuth login completed: ${data.added ?? 0} added, ${data.refreshed ?? 0} refreshed, ${data.errors?.length ?? 0} failed${firstError ? `, first error: ${firstError}` : ""}`,
-        );
-      } else {
-        toast.success(
-          `OAuth login completed, ${data.added ?? 0} added, ${data.skipped ?? 0} duplicates skipped, account information has been automatically refreshed`,
-        );
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "OAuth token replacement failed";
-      toast.error(message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // 复制 authorize URL 到剪贴板（适配浏览器和 fallback）
-  const handleCopyAuthorizeUrl = async () => {
-    if (!oauthSession) {
-      return;
-    }
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(oauthSession.authorize_url);
-        toast.success("Authorization URL copied to clipboard");
-      } else {
-        toast.error("The current environment does not support automatic copying, please select and copy manually.");
-      }
+      await navigator.clipboard.writeText(sessionUrl);
+      toast.success("Đã sao chép liên kết Session");
     } catch {
-      toast.error("Copy failed, please select and copy manually");
+      toast.error("Không thể sao chép liên kết Session");
     }
   };
 
@@ -341,7 +291,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
       const tokens = splitTokens(content);
 
       if (tokens.length === 0) {
-        toast.error("No valid Token was read in the TXT file.");
+        toast.error("Không đọc được token hợp lệ trong tệp TXT.");
         return;
       }
 
@@ -358,7 +308,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
 
   const handleImportSessionJson = async () => {
     if (!sessionInput.trim()) {
-      toast.error("Please paste the complete Session JSON first");
+      toast.error("Vui lòng dán Session JSON đầy đủ");
       return;
     }
 
@@ -367,11 +317,11 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
       const token = getSessionAccessToken(payload);
 
       if (!token) {
-        toast.error("accessToken not extracted from Session JSON");
+        toast.error("Không tìm thấy accessToken trong Session JSON");
         return;
       }
 
-      await submitTokens([token], "Session JSON import completed");
+      await submitTokens([token], "Đã xử lý Session JSON");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Session JSON parsing failed";
       toast.error(message);
@@ -380,7 +330,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
 
   const handleImportCodexAuthJson = async () => {
     if (!codexAuthInput.trim()) {
-      toast.error("Please paste the Codex authentication JSON first");
+      toast.error("Vui lòng dán JSON xác thực Codex");
       return;
     }
 
@@ -389,11 +339,11 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
       const account = getCodexAuthAccount(payload);
 
       if (!account) {
-        toast.error("access_token not extracted from Codex authentication JSON");
+        toast.error("Không tìm thấy access_token trong JSON xác thực Codex");
         return;
       }
 
-      await submitTokens([account.access_token], "Codex authentication JSON import completed", [account]);
+      await submitTokens([account.access_token], "Đã xử lý JSON xác thực Codex", [account]);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Codex authentication JSON parsing failed";
       toast.error(message);
@@ -426,7 +376,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
       const errorCount = results.filter((item) => item.accounts.length === 0).length;
 
       if (parsedAccountCount === 0) {
-        toast.error("No available access_token is read in the JSON files of these accounts");
+        toast.error("Không đọc được access_token hợp lệ trong các tệp JSON");
         return;
       }
 
@@ -456,14 +406,14 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
               className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
             >
               <ArrowLeft className="size-4" />
-              {"Return to import mode"}
+              {"Quay lại cách nhập"}
             </button>
-            <span className="text-xs text-muted-foreground">{"current identification"} {tokenCount} {"Token"}</span>
+            <span className="text-xs text-muted-foreground">{"Đã nhận diện"} {tokenCount} {"Token"}</span>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground/80">{"Access token list"}</label>
+            <label className="text-sm font-medium text-foreground/80">{"Danh sách Access Token"}</label>
             <Textarea
-              placeholder="One Access Token per line..."
+              placeholder="Mỗi dòng một Access Token..."
               value={tokenInput}
               onChange={(event) => setTokenInput(event.target.value)}
               className="min-h-56 resize-none rounded-xl border-border"
@@ -472,18 +422,17 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
           <div className="rounded-2xl border border-dashed border-border bg-muted p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
-                <div className="text-sm font-medium text-foreground">{"Import from TXT file"}</div>
-                <div className="text-sm leading-6 text-muted-foreground">{"Supports `.txt`, and the file content is also one Token per line."}</div>
+                <div className="text-sm font-medium text-foreground">{"Nhập từ tệp TXT"}</div>
+                <div className="text-sm leading-6 text-muted-foreground">{"Hỗ trợ tệp `.txt`, mỗi dòng chứa một token."}</div>
               </div>
               <Button
                 type="button"
-                variant="outline"
-                className="rounded-xl border-border bg-card"
+                variant="info"
                 onClick={() => txtInputRef.current?.click()}
                 disabled={isSubmitting}
               >
                 <FileText className="size-4" />
-                {"Select TXT"}
+                {"Chọn tệp TXT"}
               </Button>
             </div>
           </div>
@@ -498,6 +447,33 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
       );
     }
 
+    if (method === "credentials") {
+      return (
+        <div className="space-y-4">
+          <button type="button" onClick={() => setMethod("menu")} disabled={isSubmitting}
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground">
+            <ArrowLeft className="size-4" />Quay lại cách nhập
+          </button>
+          <div className="rounded-2xl border border-border bg-muted p-4 text-sm leading-6 text-foreground/80">
+            Mỗi dòng một tài khoản theo định dạng <code>email|pass|2fa</code>. Có thể bỏ trống 2FA; nếu có, nhập khóa bí mật Base32, không nhập mã 6 chữ số.
+            Worker sẽ tự đăng nhập và lấy refresh token Codex. Tài khoản mới xuất hiện trong danh sách sau khi đăng nhập thành công.
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="import-credentials" className="text-sm font-medium text-foreground/80">Danh sách tài khoản</label>
+            <Textarea id="import-credentials" value={credentialsInput}
+              onChange={(event) => { setCredentialsInput(event.target.value); setCredentialsError(""); }}
+              placeholder="email@example.com|mật khẩu|khóa 2FA (nếu có)" autoComplete="off" spellCheck={false}
+              disabled={isSubmitting} maxLength={1000000} aria-invalid={Boolean(credentialsError)}
+              aria-describedby="import-credentials-feedback" className="min-h-56 resize-none rounded-xl border-border font-mono text-sm" />
+            <p id="import-credentials-feedback" role={credentialsError ? "alert" : undefined}
+              className={cn("text-sm", credentialsError ? "text-destructive" : "text-muted-foreground")}>
+              {credentialsError || "Thông tin đăng nhập được lưu trên máy chủ để worker xử lý. Tối đa 1000 dòng mỗi lần."}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     if (method === "session") {
       return (
         <div className="space-y-4">
@@ -507,10 +483,10 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
-            {"Return to import mode"}
+            {"Quay lại cách nhập"}
           </button>
           <div className="rounded-2xl border border-border bg-muted p-4 text-sm leading-6 text-foreground/80">
-            {"Open"}
+            {"Mở"}
             {" "}
             <a
               href={sessionUrl}
@@ -524,9 +500,9 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             {", copy the complete JSON returned by the page, and the system will automatically extract the `accessToken` import."}
           </div>
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-            <div className="font-medium">{"Risk warning"}</div>
+            <div className="font-medium">{"Cảnh báo rủi ro"}</div>
             <div>
-              {"Do not use your own large account. Try to use an uncommon small account for importing to avoid the risk of account ban. This project does not bear any responsibility for the risk of account closure."}
+              {"Không nên dùng tài khoản cá nhân quan trọng. Hãy cân nhắc rủi ro khóa tài khoản trước khi nhập."}
             </div>
           </div>
           <div className="space-y-2">
@@ -542,104 +518,6 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
       );
     }
 
-    if (method === "oauth") {
-      return (
-        <div className="space-y-4">
-          <button
-            type="button"
-            onClick={() => setMethod("menu")}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" />
-            {"Return to import mode"}
-          </button>
-          <div className="rounded-2xl border border-border bg-muted p-4 text-sm leading-6 text-foreground/80 space-y-2">
-            <div className="font-medium text-foreground">{"Operation steps"}</div>
-            <ol className="list-decimal pl-5 space-y-1">
-              <li>{"(Optional) Fill in the email address of your ChatGPT account, and the login page will be pre-filled."}</li>
-              <li>{"Click \"Open Authorization Page\" below and log in to your ChatGPT account in a new tab."}</li>
-              <li>{"After logging in, the browser will jump to"} <code className="rounded bg-muted px-1">platform.openai.com/auth/callback?code=...</code>{". Immediately copy the entire URL from the address bar (or open F12 to grab the callback line in Network and right-click Copy → Copy URL)."}</li>
-              <li>{"Paste the callback URL into the input box below and click \"Complete Import\"."}</li>
-            </ol>
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground/80">{"Email (optional pre-filled)"}</label>
-            <input
-              type="email"
-              placeholder="you@example.com"
-              value={oauthEmailHint}
-              onChange={(event) => setOauthEmailHint(event.target.value)}
-              disabled={Boolean(oauthSession) || oauthStarting}
-              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none focus:border-border"
-            />
-          </div>
-          {!oauthSession ? (
-            <Button
-              type="button"
-              className="h-10 rounded-xl bg-slate-950 text-white hover:bg-slate-800"
-              onClick={() => void handleStartOAuth()}
-              disabled={oauthStarting}
-            >
-              {oauthStarting ? <LoaderCircle className="size-4 animate-spin" /> : <ExternalLink className="size-4" />}
-              {"Open the authorization page"}
-            </Button>
-          ) : (
-            <div className="space-y-3">
-              <div className="rounded-2xl border border-border bg-card p-3 text-xs leading-6 text-foreground/80 break-all font-mono">
-                {oauthSession.authorize_url}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="rounded-xl border-border bg-card"
-                  onClick={() => void handleCopyAuthorizeUrl()}
-                >
-                  <Copy className="size-4" />
-                  {"Copy the authorization URL"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="rounded-xl border-border bg-card"
-                  onClick={() => window.open(oauthSession.authorize_url, "_blank", "noopener,noreferrer")}
-                >
-                  <ExternalLink className="size-4" />
-                  {"Open again"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="rounded-xl border-border bg-card"
-                  onClick={() => {
-                    setOauthSession(null);
-                    setOauthCallbackInput("");
-                  }}
-                >
-                  {"Regenerate"}
-                </Button>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground/80">{"Paste callback URL (or just code)"}</label>
-                <Textarea
-                  placeholder={"https://platform.openai.com/auth/callback?code=...&state=..."}
-                  value={oauthCallbackInput}
-                  onChange={(event) => setOauthCallbackInput(event.target.value)}
-                  className="min-h-24 resize-none rounded-xl border-border font-mono text-xs"
-                />
-              </div>
-            </div>
-          )}
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-            <div className="font-medium">{"Notice"}</div>
-            <div>
-              {"The authorization code (code) can only be used once. If the browser's callback page is loaded and an OpenAI error page is displayed, the code has most likely been consumed.\n              Please click \"Regenerate\" to try again. The entire process can be completed in less than 10 minutes."}
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     if (method === "account-json") {
       return (
         <div className="space-y-4">
@@ -649,13 +527,13 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
-            {"Return to import mode"}
+            {"Quay lại cách nhập"}
           </button>
           <div className="rounded-2xl border border-dashed border-border bg-muted p-5">
             <div className="space-y-2">
-              <div className="text-sm font-medium text-foreground">{"Select local account JSON file"}</div>
+              <div className="text-sm font-medium text-foreground">{"Chọn tệp JSON tài khoản"}</div>
               <div className="text-sm leading-6 text-muted-foreground">
-                {"It supports a single account object or an array of all accounts exported by this project, and is also compatible with CPA JSON of one account object per file.\n                The system will automatically extract `access_token` or `accessToken`."}
+                {"Hỗ trợ một tài khoản hoặc mảng tài khoản xuất từ hệ thống, đồng thời tương thích JSON CPA. Hệ thống tự lấy `access_token` hoặc `accessToken`."}
               </div>
             </div>
             <Button
@@ -665,7 +543,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
               disabled={isSubmitting}
             >
               <Files className="size-4" />
-              {"Select JSON file"}
+              {"Chọn tệp JSON"}
             </Button>
           </div>
           <input
@@ -678,7 +556,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
           />
           {pendingAccountJsonImport ? (
             <div className="rounded-2xl border border-border bg-card p-4 text-sm leading-6 text-foreground/80">
-              {"Last read"} {pendingAccountJsonImport.parsedAccountCount} {"Token"}
+              {"Lần đọc gần nhất"} {pendingAccountJsonImport.parsedAccountCount} {"Token"}
               {pendingAccountJsonImport.errorCount > 0 ? `, and ${pendingAccountJsonImport.errorCount} files were not extracted successfully.` : ""}。
             </div>
           ) : null}
@@ -695,10 +573,10 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
             className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
-            {"Return to import mode"}
+            {"Quay lại cách nhập"}
           </button>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground/80">{"Codex authentication JSON"}</label>
+            <label className="text-sm font-medium text-foreground/80">{"JSON xác thực Codex"}</label>
             <Textarea
               placeholder='Paste the Codex authentication JSON containing "access_token", "refresh_token", "id_token"...'
               value={codexAuthInput}
@@ -711,56 +589,37 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
     }
 
     return (
-      <div className="space-y-3">
+      <div className="import-method-grid grid gap-3 sm:grid-cols-2">
+        <MethodCard title="Nhập Email | Mật khẩu | 2FA"
+          description="Tự đăng nhập và lấy refresh token Codex."
+          icon={LogIn} tone="surface-blue" onClick={() => setMethod("credentials")} />
         <MethodCard
-          title="OAuth login to existing account (with automatic refresh)"
-          description="Use a browser to log in to your ChatGPT account, fill in the callback URL, and get the refresh_token, which will be automatically renewed in the background."
-          icon={LogIn}
-          onClick={() => setMethod("oauth")}
-        />
-        <MethodCard
-          title="Import Access Token"
-          description="Supports direct pasting, one per line; also supports reading from TXT files, one per line."
+          title="Nhập Access Token"
+          description="Dán token hoặc chọn tệp TXT."
           icon={KeyRound}
+          tone="surface-green"
           onClick={() => setMethod("token")}
         />
         <MethodCard
-          title="Import Session JSON"
-          description="Copy the complete JSON from the session interface of chatgpt.com and automatically extract the accessToken."
+          title="Nhập Session JSON"
+          description="Tự lấy accessToken từ Session JSON."
           icon={FileJson}
+          tone="surface-violet"
           onClick={() => setMethod("session")}
         />
         <MethodCard
-          title="Import Codex authentication JSON"
-          description="Paste the Codex authentication JSON. After importing, the account source is marked as codex."
+          title="Nhập JSON xác thực Codex"
+          description="Nhập tệp xác thực Codex."
           icon={FileJson}
+          tone="surface-cyan"
           onClick={() => setMethod("codex-auth")}
         />
         <MethodCard
-          title="Import account JSON file"
-          description="It supports single account JSON or all account arrays exported by this project, and is also compatible with CPA JSON files."
+          title="Nhập tệp JSON tài khoản"
+          description="Nhập JSON tài khoản."
           icon={Files}
+          tone="surface-amber"
           onClick={() => setMethod("account-json")}
-        />
-        <MethodCard
-          title="Import from remote CPA server"
-          description="Go to the settings page to configure the remote CPA server before performing the import."
-          icon={Files}
-          onClick={() => {
-            setOpen(false);
-            resetState();
-            router.push("/settings");
-          }}
-        />
-        <MethodCard
-          title="Import from Sub2API server"
-          description="Go to the settings page to configure the Sub2API server, and then select the OpenAI account to import."
-          icon={ServerCog}
-          onClick={() => {
-            setOpen(false);
-            resetState();
-            router.push("/settings");
-          }}
         />
       </div>
     );
@@ -772,39 +631,40 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <Button
-          className="h-10 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800"
+          variant="success"
+          className="h-9 px-3.5"
           onClick={() => setOpen(true)}
           disabled={disabled}
         >
           <Upload className="size-4" />
           Import
         </Button>
-        <DialogContent showCloseButton={false} className="rounded-2xl p-6">
+        <DialogContent showCloseButton={false} className="w-[min(96vw,920px)] max-h-[88dvh] overflow-y-auto rounded-xl p-5 sm:p-6">
           <DialogHeader className="gap-2">
             <DialogTitle>
               {method === "menu"
-                ? "Import account"
+                ? "Thêm hoặc cập nhật tài khoản"
+                : method === "credentials"
+                  ? "Nhập Email | Mật khẩu | 2FA"
                 : method === "token"
-                  ? "Import Access Token"
+                  ? "Nhập Access Token"
                   : method === "session"
-                    ? "Import Session JSON"
+                    ? "Nhập Session JSON"
                     : method === "codex-auth"
-                      ? "Import Codex authentication JSON"
-                    : method === "oauth"
-                      ? "OAuth login to existing account"
+                      ? "Nhập JSON xác thực Codex"
                       : "Import account JSON"}
             </DialogTitle>
             <DialogDescription className="text-sm leading-6">
               {method === "menu"
                 ? "Choose an import method. After the import is successful, the email address, type and quota will be automatically pulled."
+                : method === "credentials"
+                  ? "Lưu tài khoản vào hàng đợi đăng nhập tự động của worker."
                 : method === "token"
                   ? "Supports manual pasting or importing from TXT files, one Token per line."
                   : method === "session"
                     ? "Paste the complete Session JSON and the system will automatically extract the accessToken."
                     : method === "codex-auth"
                       ? "Paste the Codex authentication JSON and the system will import it according to the codex source."
-                    : method === "oauth"
-                      ? "Use your browser to run OpenAI standard OAuth, and the system will automatically renew it after you get the refresh_token back."
                       : "Supports reading the single account object or all account arrays exported by this project, and confirms the quantity before submission."}
             </DialogDescription>
           </DialogHeader>
@@ -812,67 +672,87 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
           {renderMethodBody()}
 
           <DialogFooter className="pt-2">
+            {method === "codex-auth" ? (
+              <div className="flex flex-wrap items-center gap-2 sm:mr-auto">
+                <Button
+                  type="button"
+                  variant="info"
+                  className="h-10"
+                  onClick={() => window.open(sessionUrl, "_blank", "noopener,noreferrer")}
+                >
+                  <ExternalLink className="size-4" />
+                  {"Mở trang Session"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10"
+                  onClick={() => void handleCopySessionUrl()}
+                >
+                  <Copy className="size-4" />
+                  {"Sao chép liên kết"}
+                </Button>
+              </div>
+            ) : null}
             <Button
               variant="secondary"
               className="h-10 rounded-xl bg-muted px-5 text-foreground/80 hover:bg-muted"
-              onClick={() => setOpen(false)}
+              onClick={() => handleOpenChange(false)}
               disabled={footerDisabled}
             >
-              {"Cancel"}
+              {"Hủy"}
             </Button>
+            {method === "credentials" ? (
+              <Button variant="success" className="h-10 px-5" onClick={() => void handleImportCredentials()}
+                disabled={footerDisabled || !credentialsInput.trim()}>
+                {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />}
+                Lưu và chờ đăng nhập
+              </Button>
+            ) : null}
             {method === "token" ? (
               <Button
-                className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
+                variant="success"
+                className="h-10 px-5"
                 onClick={() => void handleImportTokenText()}
                 disabled={footerDisabled}
               >
                 {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-                {"Import Token"}
+                {"Nhập token"}
               </Button>
             ) : null}
             {method === "session" ? (
               <Button
-                className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
+                variant="violet"
+                className="h-10 px-5"
                 onClick={() => void handleImportSessionJson()}
                 disabled={footerDisabled}
               >
                 {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-                {"Import JSON"}
+                {"Nhập JSON"}
               </Button>
             ) : null}
             {method === "codex-auth" ? (
               <Button
-                className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
+                variant="info"
+                className="h-10 px-5"
                 onClick={() => void handleImportCodexAuthJson()}
                 disabled={footerDisabled}
               >
                 {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-                {"Import JSON"}
-              </Button>
-            ) : null}
-            {method === "oauth" ? (
-              <Button
-                className={cn(
-                  "h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800",
-                  !oauthSession ? "hidden" : "",
-                )}
-                onClick={() => void handleFinishOAuth()}
-                disabled={footerDisabled || !oauthSession || !oauthCallbackInput.trim()}
-              >
-                {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-                {"Complete import"}
+                {"Nhập JSON"}
               </Button>
             ) : null}
             {method === "account-json" ? (
               <Button
+                variant="warning"
                 className={cn(
-                  "h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800",
+                  "h-10 px-5",
                   !pendingAccountJsonImport ? "hidden" : "",
                 )}
                 onClick={() => setConfirmOpen(true)}
                 disabled={footerDisabled || !pendingAccountJsonImport}
               >
-                {"View import confirmation"}
+                {"Xem xác nhận nhập"}
               </Button>
             ) : null}
           </DialogFooter>
@@ -882,7 +762,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-2xl p-6">
           <DialogHeader className="gap-2">
-            <DialogTitle>{"Confirm to import account Token"}</DialogTitle>
+            <DialogTitle>{"Xác nhận nhập token tài khoản"}</DialogTitle>
             <DialogDescription className="text-sm leading-6">
               {pendingAccountJsonImport
                 ? `Confirm that ${pendingAccountJsonImport.parsedAccountCount} Tokens have been recognized. Do you want to confirm the import?`
@@ -899,10 +779,11 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
               onClick={() => setConfirmOpen(false)}
               disabled={isSubmitting}
             >
-              {"return"}
+              {"Quay lại"}
             </Button>
             <Button
-              className="h-10 rounded-xl bg-slate-950 px-5 text-white hover:bg-slate-800"
+              variant="success"
+              className="h-10 px-5"
               onClick={() =>
                 void submitTokens(
                   pendingAccountJsonImport?.tokens ?? [],
@@ -913,7 +794,7 @@ export function AccountImportDialog({ disabled, onImported }: AccountImportDialo
               disabled={isSubmitting || !pendingAccountJsonImport}
             >
               {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-              {"Confirm import"}
+              {"Xác nhận nhập"}
             </Button>
           </DialogFooter>
         </DialogContent>

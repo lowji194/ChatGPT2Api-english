@@ -32,7 +32,7 @@ export function BaseUrlCard() {
             </div>
           </div>
           <Badge variant={baseUrl.trim() ? "success" : "secondary"} className="w-fit rounded-md px-2.5 py-1">
-            {baseUrl.trim() ? "configured" : "Not configured"}
+            {baseUrl.trim() ? "Đã cấu hình" : "Chưa cấu hình"}
           </Badge>
         </div>
 
@@ -43,7 +43,7 @@ export function BaseUrlCard() {
         ) : (
           <>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground/80">Base URL</label>
+              <label className="text-sm font-medium text-foreground/80">Địa chỉ dịch vụ</label>
               <Input
                 value={baseUrl}
                 onChange={(event) => setBaseUrl(event.target.value)}

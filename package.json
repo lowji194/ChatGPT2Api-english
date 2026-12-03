@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "proxy-chain": "^3.0.1",
+    "socks": "^2.8.10"
+  }
+}

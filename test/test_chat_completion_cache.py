@@ -4,10 +4,11 @@ import unittest
 from unittest import mock
 import json
 import base64
+import time
 
 from services.config import config
 from services.protocol import openai_v1_chat_complete, openai_v1_response
-from services.protocol.chat_completion_cache import cache_key, chat_completion_cache
+from services.protocol.chat_completion_cache import ChatCompletionCache, InflightCall, cache_key, chat_completion_cache
 from services.protocol.conversation import iter_conversation_payloads, sanitize_output_text
 from utils.helper import extract_image_from_message_content
 
@@ -65,6 +66,41 @@ class ChatCompletionCacheTests(unittest.TestCase):
             first["choices"][0]["message"]["content"],
             second["choices"][0]["message"]["content"],
         )
+
+    def test_non_stream_inflight_wait_is_bounded(self) -> None:
+        cache = ChatCompletionCache()
+        cache._inflight["blocked"] = InflightCall()
+        settings = {
+            "enabled": True,
+            "ttl_seconds": 60,
+            "max_entries": 32,
+            "dedupe_inflight": True,
+            "inflight_wait_timeout_seconds": 1,
+        }
+
+        started = time.monotonic()
+        with mock.patch.object(cache, "_settings", return_value=settings):
+            with self.assertRaisesRegex(TimeoutError, "inflight wait timed out"):
+                cache.get_or_compute_response("blocked", lambda: {"unexpected": True})
+        self.assertLess(time.monotonic() - started, 1.5)
+
+    def test_stream_inflight_wait_is_bounded(self) -> None:
+        cache = ChatCompletionCache()
+        cache._inflight["blocked"] = InflightCall()
+        settings = {
+            "enabled": True,
+            "ttl_seconds": 60,
+            "max_entries": 32,
+            "dedupe_inflight": True,
+            "stream_cache": True,
+            "inflight_wait_timeout_seconds": 1,
+        }
+
+        started = time.monotonic()
+        with mock.patch.object(cache, "_settings", return_value=settings):
+            with self.assertRaisesRegex(TimeoutError, "inflight wait timed out"):
+                list(cache.get_or_compute_stream("blocked", lambda: iter([{"unexpected": True}])))
+        self.assertLess(time.monotonic() - started, 1.5)
 
     def test_cache_key_distinguishes_thinking_effort_inputs(self) -> None:
         messages = [{"role": "user", "content": "same prompt"}]
@@ -545,12 +581,7 @@ class ChatCompletionCacheTests(unittest.TestCase):
         self.assertIn("plain text answer", response["choices"][0]["message"]["content"])
 
     def test_chat_completions_accepts_remote_image_url(self) -> None:
-        class FakeImageResponse:
-            status_code = 200
-            headers = {"content-type": "image/png", "content-length": str(len(PNG_1X1))}
-            content = PNG_1X1
-
-        with mock.patch("utils.helper.requests.get", return_value=FakeImageResponse()) as request_get:
+        with mock.patch("utils.helper.requests.get") as request_get:
             model, messages = openai_v1_chat_complete.text_chat_parts({
                 "model": "auto",
                 "messages": [{
@@ -562,13 +593,16 @@ class ChatCompletionCacheTests(unittest.TestCase):
                 }],
             })
 
-        request_get.assert_called_once()
+        request_get.assert_not_called()
         self.assertEqual(model, "auto")
         content = messages[0]["content"]
-        self.assertEqual(content[0], {"type": "text", "text": "Describe this"})
-        self.assertEqual(content[1]["type"], "image")
-        self.assertEqual(content[1]["data"], PNG_1X1)
-        self.assertEqual(content[1]["mime"], "image/png")
+        self.assertIsInstance(content, str)
+        self.assertIn("Describe this", content)
+        self.assertIn('"image_urls": ["https://example.test/image.png"]', content)
+        self.assertIn("do not infer or fabricate", content)
+        self.assertIn("always prioritize the main person first", content)
+        self.assertIn("background objects", content)
+        self.assertIn("must score below 6/10", content)
 
     def test_responses_text_request_preserves_input_image(self) -> None:
         captured = {}
@@ -600,12 +634,7 @@ class ChatCompletionCacheTests(unittest.TestCase):
         self.assertGreater(response["usage"]["input_tokens_details"]["image_tokens"], 0)
 
     def test_responses_text_request_accepts_remote_input_image_url(self) -> None:
-        class FakeImageResponse:
-            status_code = 200
-            headers = {"content-type": "image/png", "content-length": str(len(PNG_1X1))}
-            content = PNG_1X1
-
-        with mock.patch("utils.helper.requests.get", return_value=FakeImageResponse()) as request_get:
+        with mock.patch("utils.helper.requests.get") as request_get:
             _model, messages = openai_v1_response.text_response_parts({
                 "model": "auto",
                 "input": [{
@@ -618,12 +647,11 @@ class ChatCompletionCacheTests(unittest.TestCase):
                 }],
             })
 
-        request_get.assert_called_once()
+        request_get.assert_not_called()
         content = messages[0]["content"]
-        self.assertEqual(content[0], {"type": "text", "text": "Describe this"})
-        self.assertEqual(content[1]["type"], "image")
-        self.assertEqual(content[1]["data"], PNG_1X1)
-        self.assertEqual(content[1]["mime"], "image/png")
+        self.assertIsInstance(content, str)
+        self.assertIn("Describe this", content)
+        self.assertIn('"image_urls": ["https://example.test/image.png"]', content)
 
     def test_image_extractor_supports_extra_image_object_shapes(self) -> None:
         encoded = base64.b64encode(PNG_1X1).decode("ascii")

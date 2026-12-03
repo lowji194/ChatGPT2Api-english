@@ -23,6 +23,10 @@ export type Account = {
   status: AccountStatus;
   quota: number;
   email?: string | null;
+  password?: string | null;
+  two_factor_secret?: string | null;
+  expires?: string | null;
+  account?: Record<string, any> | null;
   user_id?: string | null;
   limits_progress?: Array<{
     feature_name?: string;
@@ -35,8 +39,33 @@ export type Account = {
   fail: number;
   /** 当前图片在途数(正在生成、尚未结束的图片数)。号池空闲时持续 > 0 表示并发槽位泄漏。 */
   image_inflight?: number;
+  added_at?: string | null;
+  created_at?: string | null;
+  usable_at?: string | null;
+  is_mature?: boolean;
   last_used_at?: string | null;
+  last_refresh_error?: string | null;
+  last_refresh_error_at?: string | null;
+  error_source?: string | null;
+  needs_attention?: boolean;
   proxy?: string | null;
+  gpm_profile_id?: string | null;
+  gpm_profile_name?: string | null;
+  gpm_synced_at?: string | null;
+  gpm_last_attempt_at?: string | null;
+  gpm_last_error?: string | null;
+  fp?: {
+    "user-agent"?: string;
+    impersonate?: string;
+    "oai-device-id"?: string;
+    "oai-session-id"?: string;
+    "sec-ch-ua"?: string;
+    "sec-ch-ua-mobile"?: string;
+    "sec-ch-ua-platform"?: string;
+    "sec-ch-ua-full-version"?: string;
+    "sec-ch-ua-full-version-list"?: string;
+    "sec-ch-ua-platform-version"?: string;
+  } | null;
 };
 
 export type AccountImportPayload = {
@@ -70,6 +99,7 @@ type ModelListResponse = {
 type AccountMutationResponse = {
   items: Account[];
   added?: number;
+  updated?: number;
   skipped?: number;
   removed?: number;
   refreshed?: number;
@@ -144,13 +174,6 @@ export type ProxyRuntimeResponse = {
   status: ProxyRuntimeStatus;
 };
 
-export type ThirdPartyAppsSettings = {
-  infinite_canvas: {
-    enabled: boolean;
-    url: string;
-  };
-};
-
 export type SettingsConfig = {
   proxy: string;
   base_url?: string;
@@ -182,7 +205,6 @@ export type SettingsConfig = {
   log_levels?: string[];
   image_storage?: ImageStorageSettings;
   proxy_runtime?: ProxyRuntimeSettings;
-  third_party_apps?: ThirdPartyAppsSettings;
   backup?: BackupSettings;
   backup_state?: BackupState;
   [key: string]: unknown;
@@ -283,7 +305,7 @@ export type ImageResponse = {
 export type ImageTask = {
   id: string;
   status: "queued" | "running" | "success" | "error";
-  mode: "generate" | "edit";
+  mode: "generate" | "Sửa";
   model?: ImageModel;
   size?: string;
   quality?: string;
@@ -317,6 +339,7 @@ export type UserKey = {
   enabled: boolean;
   created_at: string | null;
   last_used_at: string | null;
+  api_key?: string | null;
 };
 
 export async function login(authKey: string) {
@@ -336,7 +359,7 @@ export async function fetchAccounts() {
 }
 
 export async function fetchModels() {
-  return httpRequest<ModelListResponse>("/v1/models");
+  return httpRequest<ModelListResponse>("/api/models");
 }
 
 export async function createAccounts(tokens: string[], accounts: AccountImportPayload[] = []) {
@@ -367,6 +390,26 @@ export async function finishOAuthLogin(sessionId: string, callback: string) {
   });
 }
 
+export type TrashAccount = {
+  email: string | null;
+  added_at: string | null;
+  trashed_at: string | null;
+  expires_at: string | null;
+};
+
+export async function fetchAccountTrash() {
+  return httpRequest<{ items: TrashAccount[] }>("/api/accounts/trash");
+}
+
+export async function exportErrorCredentials() {
+  return httpRequest<{
+    content: string;
+    exported_count: number;
+    removed_count: number;
+    trashed_count: number;
+    items: Account[];
+  }>("/api/accounts/export-error-credentials", { method: "POST" });
+}
 export async function deleteAccounts(tokens: string[]) {
   return httpRequest<AccountMutationResponse>("/api/accounts", {
     method: "DELETE",
@@ -403,6 +446,8 @@ export async function updateAccount(
     status?: AccountStatus;
     quota?: number;
     proxy?: string;
+    password?: string;
+    two_factor_secret?: string;
   },
 ) {
   return httpRequest<AccountUpdateResponse>("/api/accounts/update", {
@@ -411,6 +456,25 @@ export async function updateAccount(
       access_token: accessToken,
       ...updates,
     },
+  });
+}
+
+export async function updateCredentials(payload: {
+  raw?: string;
+  items?: Array<{ email: string; password?: string; two_factor_secret?: string }>;
+  email?: string;
+  password?: string;
+  two_factor_secret?: string;
+}) {
+  return httpRequest<{
+    ok: boolean;
+    message: string;
+    updated_count: number;
+    updated_emails: string[];
+    items: Account[];
+  }>("/api/accounts/credentials", {
+    method: "POST",
+    body: payload,
   });
 }
 
@@ -443,9 +507,9 @@ export async function editImage(files: File | File[], prompt: string, model?: Im
     formData.append("model", model);
   }
   if (size) {
-    formData.append("size", size);
+    formData.append("Kích thước", size);
   }
-  formData.append("quality", quality);
+  formData.append("Chất lượng", quality);
   formData.append("n", "1");
 
   return httpRequest<ImageResponse>(
@@ -490,9 +554,9 @@ export async function createImageEditTask(
     formData.append("model", model);
   }
   if (size) {
-    formData.append("size", size);
+    formData.append("Kích thước", size);
   }
-  formData.append("quality", quality);
+  formData.append("Chất lượng", quality);
 
   return httpRequest<ImageTask>("/api/image-tasks/edits", {
     method: "POST",
@@ -525,10 +589,6 @@ export async function updateSettingsConfig(settings: SettingsConfig) {
     method: "POST",
     body: settings,
   });
-}
-
-export async function fetchThirdPartyApps() {
-  return httpRequest<{ third_party_apps: ThirdPartyAppsSettings }>("/api/third-party-apps");
 }
 
 export async function testBackupConnection() {
@@ -658,11 +718,19 @@ export async function deleteToTarget(targetFreeMb: number) {
   );
 }
 
-export async function fetchSystemLogs(filters: { type?: string; start_date?: string; end_date?: string }) {
+export async function fetchSystemLogs(filters: {
+  type?: string;
+  start_date?: string;
+  end_date?: string;
+  status?: string;
+  q?: string;
+}) {
   const params = new URLSearchParams();
   if (filters.type) params.set("type", filters.type);
   if (filters.start_date) params.set("start_date", filters.start_date);
   if (filters.end_date) params.set("end_date", filters.end_date);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.q) params.set("q", filters.q);
   return httpRequest<{ items: SystemLog[] }>(`/api/logs${params.toString() ? `?${params.toString()}` : ""}`);
 }
 
@@ -684,7 +752,7 @@ export async function createUserKey(name: string) {
   });
 }
 
-export async function updateUserKey(keyId: string, updates: { enabled?: boolean; name?: string; key?: string }) {
+export async function updateUserKey(keyId: string, updates: { enabled?: boolean; name?: string; key?: string; regenerate?: boolean }) {
   return httpRequest<{ item: UserKey; items: UserKey[] }>(`/api/auth/users/${keyId}`, {
     method: "POST",
     body: updates,

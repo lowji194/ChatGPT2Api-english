@@ -7,7 +7,7 @@ import webConfig from "@/constants/common-env";
 import type { ReleaseInfo } from "@/lib/release";
 
 const latestVersionUrl =
-  "https://raw.githubusercontent.com/basketikun/chatgpt2api/main/VERSION";
+  "https://raw.githubusercontent.com/lowji194/ChatGPT2Api-english/main/VERSION";
 function readLocalReleases(): ReleaseInfo[] {
   return JSON.parse(process.env.NEXT_PUBLIC_APP_RELEASES || "[]");
 }
@@ -46,11 +46,11 @@ export function useVersionCheck() {
         const version = await versionResponse.text();
         setLatestVersion(version.trim() || currentVersion);
         setReleases(localReleases);
-        if (showMessage) toast.success("Got the latest version information");
+        if (showMessage) toast.success("Đã lấy thông tin phiên bản mới nhất");
       } catch {
         setLatestVersion(currentVersion);
         setReleases(localReleases);
-        if (showMessage) toast.error("Failed to obtain latest version information");
+        if (showMessage) toast.error("Không thể lấy thông tin phiên bản mới nhất");
       } finally {
         setChecking(false);
       }

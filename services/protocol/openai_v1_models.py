@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+import os
 
 from services.account_service import account_service
 from services.model_service import model_catalog_service
@@ -38,6 +39,8 @@ def list_models() -> dict[str, Any]:
         dynamic_models.add(f"team-{CODEX_IMAGE_MODEL}")
     if "Pro" in codex_types:
         dynamic_models.add(f"pro-{CODEX_IMAGE_MODEL}")
+    if os.getenv("CHATGPT2API_CLAUDE_FALLBACK_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}:
+        dynamic_models.add(os.getenv("CHATGPT2API_CLAUDE_FALLBACK_MODEL", "claude-sonnet-4-6").strip())
 
     for model in sorted(dynamic_models):
         if model not in seen:
@@ -45,7 +48,7 @@ def list_models() -> dict[str, Any]:
                 "id": model,
                 "object": "model",
                 "created": 0,
-                "owned_by": "chatgpt2api",
+                "owned_by": "claude2api" if model == os.getenv("CHATGPT2API_CLAUDE_FALLBACK_MODEL", "claude-sonnet-4-6").strip() else "chatgpt2api",
                 "permission": [],
                 "root": model,
                 "parent": None,

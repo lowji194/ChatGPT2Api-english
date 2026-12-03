@@ -92,10 +92,10 @@ export function SearchPanel() {
   };
 
   return (
-    <section className={cn("mx-auto flex min-h-[calc(100vh-142px)] w-full max-w-6xl flex-col px-4 transition-all", searched ? "py-5" : "justify-center")}>
-      <div className={cn("mx-auto w-full max-w-3xl", searched && "sticky top-3 z-10")}>
+    <section className={cn("mx-auto flex w-full max-w-6xl flex-col px-1 transition-all", searched ? "py-2" : "py-4")}>
+      <div className={cn("mx-auto w-full max-w-3xl")}>
         {!searched ? (
-          <p className="mb-5 text-center text-sm text-muted-foreground dark:text-muted-foreground">{"Search with ChatGPT’s advanced web search capabilities"}</p>
+          <p className="mb-5 text-center text-sm text-muted-foreground dark:text-muted-foreground">{"Tìm kiếm bằng khả năng duyệt web nâng cao của ChatGPT"}</p>
         ) : null}
         <form
           className={cn("mx-auto flex w-full items-center gap-3 rounded-full border border-border bg-card/95 backdrop-blur transition-all dark:border-border/10 dark:bg-slate-950/90", searched ? "px-4 py-2" : "px-5 py-3")}
@@ -108,7 +108,7 @@ export function SearchPanel() {
           <input
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
-            placeholder="Search the web"
+            placeholder="Tìm kiếm trên web"
             className={cn("min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground dark:text-slate-100 dark:placeholder:text-muted-foreground", searched ? "h-8" : "h-10")}
           />
           <button type="submit" disabled={loading || !prompt.trim()} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground dark:text-slate-100 dark:hover:bg-card/10 dark:disabled:text-foreground/80">
@@ -121,7 +121,7 @@ export function SearchPanel() {
         {loading ? (
           <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-border bg-card/75 px-4 py-3 text-sm text-foreground/80 dark:border-border/10 dark:bg-card/[0.03] dark:text-muted-foreground">
             <LoaderCircle className="size-4 animate-spin" />
-            {"Searching..."} {(elapsedMs / 1000).toFixed(1)}s
+            {"Đang tìm kiếm..."} {(elapsedMs / 1000).toFixed(1)}s
           </div>
         ) : null}
 
@@ -141,7 +141,7 @@ export function SearchPanel() {
             </div>
             {result.sources?.length ? (
               <aside className="lg:sticky lg:top-24 lg:self-start">
-                <div className="mb-3 text-sm font-semibold text-foreground dark:text-slate-100">{"source"}</div>
+                <div className="mb-3 text-sm font-semibold text-foreground dark:text-slate-100">{"Nguồn"}</div>
                 <div className="divide-y divide-slate-200 dark:divide-white/10">
                   {result.sources.map((source, index) => {
                     const url = cleanUrl(source.url || "");
@@ -152,7 +152,7 @@ export function SearchPanel() {
                           {kind === "github" ? <img src="/github.svg" alt="" aria-hidden="true" className="size-3.5 dark:invert" /> : <Globe2 className="size-3.5" />}
                         </span>
                         <span className="min-w-0">
-                          <span className="line-clamp-2 font-medium leading-5 text-foreground dark:text-slate-200">{source.title || url || "source"}</span>
+                          <span className="line-clamp-2 font-medium leading-5 text-foreground dark:text-slate-200">{source.title || url || "Nguồn"}</span>
                           <span className="mt-1 flex items-center gap-1 truncate text-muted-foreground dark:text-muted-foreground">
                             <ExternalLink className="size-3 shrink-0" />
                             {url}

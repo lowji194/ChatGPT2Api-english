@@ -26,7 +26,7 @@ export function ProxySettingsCard() {
   const handleTest = async () => {
     const candidate = proxy.trim();
     if (!candidate) {
-      toast.error("Please fill in the proxy address first");
+      toast.error("Vui lòng nhập địa chỉ proxy trước");
       return;
     }
     setIsTesting(true);
@@ -37,10 +37,10 @@ export function ProxySettingsCard() {
       if (data.result.ok) {
         toast.success(`Proxy available (${data.result.latency_ms} ms, HTTP ${data.result.status})`);
       } else {
-        toast.error(`Proxy unavailable: ${data.result.error ?? "Unknown error"}`);
+        toast.error(`Proxy unavailable: ${data.result.error ?? "Lỗi không xác định"}`);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Test proxy failed");
+      toast.error(error instanceof Error ? error.message : "Kiểm tra proxy thất bại");
     } finally {
       setIsTesting(false);
     }
@@ -55,12 +55,12 @@ export function ProxySettingsCard() {
               <Link2 className="size-5 text-foreground/80" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">Global proxy</h2>
+              <h2 className="text-lg font-semibold tracking-tight">Proxy toàn hệ thống</h2>
               <p className="text-sm text-muted-foreground">{"Configure a unified proxy for outbound requests in the system, which will take effect immediately after saving."}</p>
             </div>
           </div>
           <Badge variant={proxy.trim() ? "success" : "secondary"} className="w-fit rounded-md px-2.5 py-1">
-            {proxy.trim() ? "configured" : "Not configured"}
+            {proxy.trim() ? "Đã cấu hình" : "Chưa cấu hình"}
           </Badge>
         </div>
 
@@ -71,7 +71,7 @@ export function ProxySettingsCard() {
         ) : (
           <>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground/80">{"proxy address"}</label>
+              <label className="text-sm font-medium text-foreground/80">{"Địa chỉ proxy"}</label>
               <Input
                 value={proxy}
                 onChange={(event) => {
@@ -96,7 +96,7 @@ export function ProxySettingsCard() {
               >
                 {testResult.ok
                   ? `Proxy available: HTTP ${testResult.status}, took ${testResult.latency_ms} ms`
-                  : `Proxy unavailable: ${testResult.error ?? "Unknown error"} (took ${testResult.latency_ms} ms)`}
+                  : `Proxy unavailable: ${testResult.error ?? "Lỗi không xác định"} (took ${testResult.latency_ms} ms)`}
               </div>
             ) : null}
 

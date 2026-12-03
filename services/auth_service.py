@@ -3,10 +3,15 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+import base64
+import re
+import unicodedata
 import uuid
 from datetime import datetime, timezone
 from threading import Lock
 from typing import Literal
+
+from cryptography.fernet import Fernet, InvalidToken
 
 from services.config import config
 from services.storage.base import StorageBackend
@@ -20,6 +25,30 @@ def _now_iso() -> str:
 
 def _hash_key(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _fernet() -> Fernet:
+    material = hashlib.sha256(f"chatgpt2api:user-key:{config.auth_key}".encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(material))
+
+
+def _encrypt_key(value: str) -> str:
+    return _fernet().encrypt(value.encode("utf-8")).decode("ascii")
+
+
+def _decrypt_key(value: object) -> str:
+    token = str(value or "").strip()
+    if not token:
+        return ""
+    try:
+        return _fernet().decrypt(token.encode("ascii")).decode("utf-8")
+    except (InvalidToken, ValueError, UnicodeError):
+        return ""
+
+
+def _key_prefix(value: str) -> str:
+    normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii").lower()
+    return re.sub(r"[^a-z0-9]+", "-", normalized).strip("-") or "user"
 
 
 class AuthService:
@@ -55,6 +84,7 @@ class AuthService:
             "name": name,
             "role": role,
             "key_hash": key_hash,
+            "key_encrypted": self._clean(raw.get("key_encrypted")),
             "enabled": bool(raw.get("enabled", True)),
             "created_at": created_at,
             "last_used_at": last_used_at,
@@ -76,8 +106,8 @@ class AuthService:
         self._items = self._load()
 
     @staticmethod
-    def _public_item(item: dict[str, object]) -> dict[str, object]:
-        return {
+    def _public_item(item: dict[str, object], *, reveal_key: bool = False) -> dict[str, object]:
+        public = {
             "id": item.get("id"),
             "name": item.get("name"),
             "role": item.get("role"),
@@ -85,12 +115,19 @@ class AuthService:
             "created_at": item.get("created_at"),
             "last_used_at": item.get("last_used_at"),
         }
+        if reveal_key:
+            public["api_key"] = _decrypt_key(item.get("key_encrypted")) or None
+        return public
 
-    def list_keys(self, role: AuthRole | None = None) -> list[dict[str, object]]:
+    def list_keys(self, role: AuthRole | None = None, *, reveal_keys: bool = False) -> list[dict[str, object]]:
         with self._lock:
             self._reload_locked()
             items = [item for item in self._items if role is None or item.get("role") == role]
-            return [self._public_item(item) for item in items]
+            return [self._public_item(item, reveal_key=reveal_keys) for item in items]
+
+    @staticmethod
+    def _random_key(name: str) -> str:
+        return f"{_key_prefix(name)}-{secrets.token_hex(16)}"
 
     def _has_key_hash_locked(self, key_hash: str, *, exclude_id: str = "") -> bool:
         for item in self._items:
@@ -152,7 +189,7 @@ class AuthService:
             self._reload_locked()
             normalized_name = self._build_name_locked(name, role=role)
             while True:
-                raw_key = f"sk-{secrets.token_urlsafe(24)}"
+                raw_key = self._random_key(normalized_name)
                 try:
                     key_hash = self._build_key_hash_locked(raw_key)
                     break
@@ -163,13 +200,14 @@ class AuthService:
                 "name": normalized_name,
                 "role": role,
                 "key_hash": key_hash,
+                "key_encrypted": _encrypt_key(raw_key),
                 "enabled": True,
                 "created_at": _now_iso(),
                 "last_used_at": None,
             }
             self._items.append(item)
             self._save()
-            return self._public_item(item), raw_key
+            return self._public_item(item, reveal_key=True), raw_key
 
     def update_key(
         self,
@@ -199,10 +237,16 @@ class AuthService:
                 if "enabled" in updates and updates.get("enabled") is not None:
                     next_item["enabled"] = bool(updates.get("enabled"))
                 if "key" in updates and updates.get("key") is not None:
-                    next_item["key_hash"] = self._build_key_hash_locked(str(updates.get("key") or ""), exclude_id=normalized_id)
+                    raw_key = str(updates.get("key") or "")
+                    next_item["key_hash"] = self._build_key_hash_locked(raw_key, exclude_id=normalized_id)
+                    next_item["key_encrypted"] = _encrypt_key(raw_key)
+                if bool(updates.get("regenerate")):
+                    raw_key = self._random_key(str(next_item.get("name") or "user"))
+                    next_item["key_hash"] = self._build_key_hash_locked(raw_key, exclude_id=normalized_id)
+                    next_item["key_encrypted"] = _encrypt_key(raw_key)
                 self._items[index] = next_item
                 self._save()
-                return self._public_item(next_item)
+                return self._public_item(next_item, reveal_key=True)
         return None
 
     def delete_key(self, key_id: str, *, role: AuthRole | None = None) -> bool:

@@ -350,7 +350,7 @@ export function ImageLightbox({
           onPointerDownOutside={(e) => e.preventDefault()}
         >
           <DialogPrimitive.Title className="sr-only">
-            {"Picture preview"}
+            {"Xem trước hình ảnh"}
           </DialogPrimitive.Title>
 
           <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-4 z-10 flex items-center gap-2">
@@ -368,7 +368,7 @@ export function ImageLightbox({
               type="button"
               onClick={handleDownload}
               className="inline-flex size-9 items-center justify-center rounded-full bg-black/50 text-white/90 transition hover:bg-black/70"
-              aria-label="Download pictures"
+              aria-label="Tải hình ảnh"
             >
               <Download className="size-4" />
             </button>
@@ -383,7 +383,7 @@ export function ImageLightbox({
               type="button"
               onClick={goPrev}
               className="absolute left-4 z-10 inline-flex size-10 items-center justify-center rounded-full bg-black/40 text-white/90 transition hover:bg-black/60"
-              aria-label="Previous picture"
+              aria-label="Ảnh trước"
             >
               <ChevronLeft className="size-5" />
             </button>
@@ -422,7 +422,7 @@ export function ImageLightbox({
               type="button"
               onClick={goNext}
               className="absolute right-4 z-10 inline-flex size-10 items-center justify-center rounded-full bg-black/40 text-white/90 transition hover:bg-black/60"
-              aria-label="Next"
+              aria-label="Tiếp theo"
             >
               <ChevronRight className="size-5" />
             </button>

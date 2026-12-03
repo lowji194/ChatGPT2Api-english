@@ -7,6 +7,8 @@ from typing import Any, Iterable, Iterator
 from fastapi import HTTPException
 
 from services.protocol.chat_completion_cache import cache_key, chat_completion_cache, normalize_text_messages
+from services.protocol.claude_chat_fallback import is_legacy_conversation_404, request_chat_completion
+from services.model_service import model_catalog_service
 from services.protocol.conversation import (
     ConversationRequest,
     ImageOutput,
@@ -127,16 +129,75 @@ def stream_text_chat_completion(
     completion_id = f"chatcmpl-{uuid.uuid4().hex}"
     created = int(time.time())
     sent_role = False
+    account_email = str(getattr(backend, "account", {}).get("email") or "").strip()
     request = ConversationRequest(model=model, messages=messages, thinking_effort=thinking_effort)
     for delta_text in stream_text_deltas(backend, request):
         if not sent_role:
             sent_role = True
-            yield completion_chunk(model, {"role": "assistant", "content": delta_text}, None, completion_id, created)
+            chunk = completion_chunk(model, {"role": "assistant", "content": delta_text}, None, completion_id, created)
+            if account_email:
+                chunk["_account_email"] = account_email
+            yield chunk
         else:
             yield completion_chunk(model, {"content": delta_text}, None, completion_id, created)
     if not sent_role:
-        yield completion_chunk(model, {"role": "assistant", "content": ""}, None, completion_id, created)
+        chunk = completion_chunk(model, {"role": "assistant", "content": ""}, None, completion_id, created)
+        if account_email:
+            chunk["_account_email"] = account_email
+        yield chunk
     yield completion_chunk(model, {}, "stop", completion_id, created)
+
+
+def stream_text_chat_completion_with_fallback(
+    body: dict[str, Any],
+    backend,
+    messages: list[dict[str, Any]],
+    model: str,
+    thinking_effort: str = "",
+) -> Iterator[dict[str, Any]]:
+    emitted = False
+    try:
+        for chunk in stream_text_chat_completion(backend, messages, model, thinking_effort):
+            emitted = True
+            yield chunk
+        return
+    except Exception as exc:
+        if emitted or not is_legacy_conversation_404(exc):
+            raise
+
+    result = request_chat_completion(body)
+    choices = result.get("choices") or []
+    first = choices[0] if choices and isinstance(choices[0], dict) else {}
+    message = first.get("message") if isinstance(first.get("message"), dict) else {}
+    content = str(message.get("content") or "")
+    fallback_model = str(result.get("model") or "claude-sonnet-4-6")
+    completion_id = str(result.get("id") or f"chatcmpl-{uuid.uuid4().hex}")
+    created = int(result.get("created") or time.time())
+    yield completion_chunk(fallback_model, {"role": "assistant", "content": content}, None, completion_id, created)
+    yield completion_chunk(fallback_model, {}, str(first.get("finish_reason") or "stop"), completion_id, created)
+
+
+def text_chat_response_with_fallback(
+    body: dict[str, Any],
+    backend,
+    messages: list[dict[str, Any]],
+    model: str,
+    thinking_effort: str = "",
+) -> dict[str, Any]:
+    try:
+        response = completion_response(
+            model,
+            collect_text(backend, ConversationRequest(model=model, messages=messages, thinking_effort=thinking_effort)),
+            messages=messages,
+        )
+        account_email = str(getattr(backend, "account", {}).get("email") or "").strip()
+        if account_email:
+            response["_account_email"] = account_email
+        return response
+    except Exception as exc:
+        if not is_legacy_conversation_404(exc):
+            raise
+        return request_chat_completion(body)
 
 
 def collect_chat_content(chunks: Iterable[dict[str, Any]]) -> str:
@@ -174,7 +235,8 @@ def chat_image_args(body: dict[str, Any]) -> tuple[str, str, int, list[tuple[byt
 
 
 def text_chat_parts(body: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
-    model = str(body.get("model") or "auto").strip() or "auto"
+    requested_model = str(body.get("model") or "auto").strip() or "auto"
+    model = model_catalog_service.resolve_model(requested_model)
     messages = normalize_text_messages(normalize_messages(chat_messages_from_body(body)))
     if has_unsupported_tools(body, WEB_SEARCH_TOOL_TYPES):
         messages.insert(0, {"role": "system", "content": TOOL_UNAVAILABLE_SYSTEM_MESSAGE})
@@ -297,7 +359,7 @@ def handle(body: dict[str, Any]) -> dict[str, Any] | Iterator[dict[str, Any]]:
         key = cache_key(body, messages, stream=True)
         return chat_completion_cache.get_or_compute_stream(
             key,
-            lambda: stream_text_chat_completion(text_backend(model), messages, model, thinking_effort),
+            lambda: stream_text_chat_completion_with_fallback(body, text_backend(model), messages, model, thinking_effort),
         )
     if is_image_chat_request(body):
         return image_chat_response(body)
@@ -308,9 +370,7 @@ def handle(body: dict[str, Any]) -> dict[str, Any] | Iterator[dict[str, Any]]:
     key = cache_key(body, messages, stream=False)
     return chat_completion_cache.get_or_compute_response(
         key,
-        lambda: completion_response(
-            model,
-            collect_text(text_backend(model), ConversationRequest(model=model, messages=messages, thinking_effort=thinking_effort)),
-            messages=messages,
+        lambda: text_chat_response_with_fallback(
+            body, text_backend(model), messages, model, thinking_effort,
         ),
     )

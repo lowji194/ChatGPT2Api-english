@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Ban, CheckCircle2, Copy, KeyRound, LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
+import { Ban, CheckCircle2, Copy, KeyRound, LoaderCircle, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -48,6 +48,7 @@ export function UserKeysCard() {
   const [editingItem, setEditingItem] = useState<UserKey | null>(null);
   const [editName, setEditName] = useState("");
   const [editKey, setEditKey] = useState("");
+  const [isRegenerating, setIsRegenerating] = useState(false);
 
   const load = async () => {
     setIsLoading(true);
@@ -55,7 +56,7 @@ export function UserKeysCard() {
       const data = await fetchUserKeys();
       setItems(data.items);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to load user key");
+      toast.error(error instanceof Error ? error.message : "Không thể tải khóa người dùng");
     } finally {
       setIsLoading(false);
     }
@@ -77,9 +78,9 @@ export function UserKeysCard() {
       setRevealedKey(data.key);
       setName("");
       setIsDialogOpen(false);
-      toast.success("User key created");
+      toast.success("Đã tạo khóa người dùng");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create user key");
+      toast.error(error instanceof Error ? error.message : "Không thể tạo khóa người dùng");
     } finally {
       setIsCreating(false);
     }
@@ -102,9 +103,9 @@ export function UserKeysCard() {
     try {
       const data = await updateUserKey(item.id, { enabled: !item.enabled });
       setItems(data.items);
-      toast.success(item.enabled ? "User key is disabled" : "User key is enabled");
+      toast.success(item.enabled ? "Đã tắt khóa người dùng" : "Đã bật khóa người dùng");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to update user key");
+      toast.error(error instanceof Error ? error.message : "Không thể cập nhật khóa người dùng");
     } finally {
       setItemPending(item.id, false);
     }
@@ -120,9 +121,9 @@ export function UserKeysCard() {
       const data = await deleteUserKey(item.id);
       setItems(data.items);
       setDeletingItem(null);
-      toast.success("User key deleted");
+      toast.success("Đã xóa khóa người dùng");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Deletion of user key failed");
+      toast.error(error instanceof Error ? error.message : "Không thể xóa khóa người dùng");
     } finally {
       setItemPending(item.id, false);
     }
@@ -131,7 +132,7 @@ export function UserKeysCard() {
   const openEditDialog = (item: UserKey) => {
     setEditingItem(item);
     setEditName(item.name);
-    setEditKey("");
+    setEditKey(item.api_key || "");
   };
 
   const handleEdit = async () => {
@@ -140,8 +141,7 @@ export function UserKeysCard() {
     }
     const item = editingItem;
     const trimmedName = editName.trim();
-    const trimmedKey = editKey.trim();
-    if (trimmedName === item.name && !trimmedKey) {
+    if (trimmedName === item.name) {
       setEditingItem(null);
       return;
     }
@@ -149,25 +149,44 @@ export function UserKeysCard() {
     try {
       const data = await updateUserKey(item.id, {
         ...(trimmedName !== item.name ? { name: trimmedName } : {}),
-        ...(trimmedKey ? { key: trimmedKey } : {}),
       });
       setItems(data.items);
       setEditingItem(null);
       setEditKey("");
-      toast.success(trimmedKey ? "User key updated" : "Username has been updated");
+      toast.success("Đã cập nhật tên người dùng");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to update user key");
+      toast.error(error instanceof Error ? error.message : "Không thể cập nhật khóa người dùng");
     } finally {
       setItemPending(item.id, false);
+    }
+  };
+
+  const handleRegenerate = async () => {
+    if (!editingItem) return;
+    setIsRegenerating(true);
+    try {
+      const data = await updateUserKey(editingItem.id, {
+        name: editName.trim(),
+        regenerate: true,
+      });
+      setItems(data.items);
+      setEditingItem(data.item);
+      setEditName(data.item.name);
+      setEditKey(data.item.api_key || "");
+      toast.success("Đã tạo API key mới; khóa cũ đã hết hiệu lực");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Không thể tạo API key mới");
+    } finally {
+      setIsRegenerating(false);
     }
   };
 
   const handleCopy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      toast.success("Copied to clipboard");
+      toast.success("Đã sao chép vào bộ nhớ tạm");
     } catch {
-      toast.error("Copy failed, please copy manually");
+      toast.error("Sao chép thất bại, vui lòng sao chép thủ công");
     }
   };
 
@@ -181,19 +200,19 @@ export function UserKeysCard() {
                 <KeyRound className="size-5 text-foreground/80" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold tracking-tight">{"User key management"}</h2>
-                <p className="text-sm text-muted-foreground">Create a dedicated key for users. User keys can access image generation but cannot view settings or accounts.</p>
+                <h2 className="text-lg font-semibold tracking-tight">{"Quản lý khóa người dùng"}</h2>
+                <p className="text-sm text-muted-foreground">Tạo khóa riêng cho người dùng. Khóa này có thể tạo ảnh nhưng không thể xem cấu hình hoặc tài khoản.</p>
               </div>
             </div>
             <Button className="h-9 rounded-xl bg-slate-950 px-4 text-white hover:bg-slate-800" onClick={() => setIsDialogOpen(true)}>
               <Plus className="size-4" />
-              {"Create user key"}
+              {"Tạo khóa người dùng"}
             </Button>
           </div>
 
           {revealedKey ? (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-900">
-              <div className="font-medium">{"The new key will only be shown once, please save it now:"}</div>
+              <div className="font-medium">{"API key vừa tạo:"}</div>
               <div className="mt-3 flex flex-col gap-3 rounded-lg border border-emerald-200 bg-card/80 p-3 md:flex-row md:items-center md:justify-between">
                 <code className="break-all font-mono text-[13px]">{revealedKey}</code>
                 <Button
@@ -203,7 +222,7 @@ export function UserKeysCard() {
                   onClick={() => void handleCopy(revealedKey)}
                 >
                   <Copy className="size-4" />
-                  {"copy"}
+                  {"Sao chép"}
                 </Button>
               </div>
             </div>
@@ -227,12 +246,12 @@ export function UserKeysCard() {
                       <div className="flex flex-wrap items-center gap-2">
                         <div className="truncate text-sm font-medium text-foreground">{item.name}</div>
                         <Badge variant={item.enabled ? "success" : "secondary"} className="rounded-md">
-                          {item.enabled ? "Enabled" : "Disabled"}
+                          {item.enabled ? "Đang bật" : "Đã tắt"}
                         </Badge>
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        <span>{"creation time"} {formatDateTime(item.created_at)}</span>
-                        <span>{"Recently used"} {formatDateTime(item.last_used_at)}</span>
+                        <span>{"Thời gian tạo"} {formatDateTime(item.created_at)}</span>
+                        <span>{"Dùng gần đây"} {formatDateTime(item.last_used_at)}</span>
                       </div>
                     </div>
 
@@ -245,7 +264,7 @@ export function UserKeysCard() {
                         disabled={isPending}
                       >
                         {isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Pencil className="size-4" />}
-                        {"edit"}
+                        {"Sửa"}
                       </Button>
                       <Button
                         type="button"
@@ -261,7 +280,7 @@ export function UserKeysCard() {
                         ) : (
                           <CheckCircle2 className="size-4" />
                         )}
-                        {item.enabled ? "Disable" : "Enable"}
+                        {item.enabled ? "Tắt" : "Bật"}
                       </Button>
                       <Button
                         type="button"
@@ -271,7 +290,7 @@ export function UserKeysCard() {
                         disabled={isPending}
                       >
                         {isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-                        {"delete"}
+                        {"Xóa"}
                       </Button>
                     </div>
                   </div>
@@ -285,17 +304,17 @@ export function UserKeysCard() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="rounded-2xl p-6">
           <DialogHeader className="gap-2">
-            <DialogTitle>{"Create user key"}</DialogTitle>
+            <DialogTitle>{"Tạo khóa người dùng"}</DialogTitle>
             <DialogDescription className="text-sm leading-6">
-              {"You can optionally fill in a remark name to easily distinguish different users; after creation, an original key will be generated that can only be viewed once."}
+              {"Nhập tên để hệ thống tự tạo khóa theo định dạng ten-chuỗi_ngẫu_nhiên."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground/80">{"name (optional)"}</label>
+            <label className="text-sm font-medium text-foreground/80">{"Tên gợi nhớ (không bắt buộc)"}</label>
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="For example: Design student A, operating a temporary account"
+              placeholder="Ví dụ: Nhân viên thiết kế A, tài khoản tạm thời"
               className="h-11 rounded-xl border-border bg-card"
             />
           </div>
@@ -307,7 +326,7 @@ export function UserKeysCard() {
               onClick={() => setIsDialogOpen(false)}
               disabled={isCreating}
             >
-              {"Cancel"}
+              {"Hủy"}
             </Button>
             <Button
               type="button"
@@ -316,7 +335,7 @@ export function UserKeysCard() {
               disabled={isCreating}
             >
               {isCreating ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />}
-              {"create"}
+              {"Tạo"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -325,7 +344,7 @@ export function UserKeysCard() {
       <Dialog open={Boolean(deletingItem)} onOpenChange={(open) => (!open ? setDeletingItem(null) : null)}>
         <DialogContent className="rounded-2xl p-6">
           <DialogHeader className="gap-2">
-            <DialogTitle>{"Delete user key"}</DialogTitle>
+            <DialogTitle>{"Xóa khóa người dùng"}</DialogTitle>
             <DialogDescription className="text-sm leading-6">
               {"Confirm deletion of user key\""}{deletingItem?.name}{"\"?\" After deletion, the key will no longer be able to call the interface."}
             </DialogDescription>
@@ -338,7 +357,7 @@ export function UserKeysCard() {
               onClick={() => setDeletingItem(null)}
               disabled={deletingItem ? pendingIds.has(deletingItem.id) : false}
             >
-              {"Cancel"}
+              {"Hủy"}
             </Button>
             <Button
               type="button"
@@ -347,7 +366,7 @@ export function UserKeysCard() {
               disabled={deletingItem ? pendingIds.has(deletingItem.id) : false}
             >
               {deletingItem && pendingIds.has(deletingItem.id) ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-              {"delete"}
+              {"Xóa"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -364,31 +383,33 @@ export function UserKeysCard() {
       >
         <DialogContent className="rounded-2xl p-6">
           <DialogHeader className="gap-2">
-            <DialogTitle>{"Edit user key"}</DialogTitle>
+            <DialogTitle>{"Sửa khóa người dùng"}</DialogTitle>
             <DialogDescription className="text-sm leading-6">
-              {"The remark name can be modified; if you need to change the private key, just fill in the new original key. Leave it blank to keep the current key unchanged."}
+              {"Xem khóa hiện tại hoặc tạo một khóa ngẫu nhiên mới. Khóa cũ sẽ hết hiệu lực ngay khi tạo khóa mới."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground/80">{"name"}</label>
+              <label className="text-sm font-medium text-foreground/80">{"Tên"}</label>
               <Input
                 value={editName}
                 onChange={(event) => setEditName(event.target.value)}
-                placeholder="For example: Design student A, operating a temporary account"
+                placeholder="Ví dụ: Nhân viên thiết kế A, tài khoản tạm thời"
                 className="h-11 rounded-xl border-border bg-card"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground/80">{"New private key (optional)"}</label>
-              <Input
-                value={editKey}
-                onChange={(event) => setEditKey(event.target.value)}
-                placeholder="For example: sk-your-custom-user-key"
-                className="h-11 rounded-xl border-border bg-card font-mono"
-              />
+              <label className="text-sm font-medium text-foreground/80">{"API key hiện tại"}</label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input value={editKey} readOnly placeholder="Khóa cũ chưa thể khôi phục; hãy tạo khóa mới" className="h-11 rounded-xl border-border bg-muted/40 font-mono" />
+                <Button type="button" variant="outline" className="h-11 shrink-0 rounded-xl" onClick={() => void handleRegenerate()} disabled={isRegenerating || Boolean(editingItem && pendingIds.has(editingItem.id))}>
+                  {isRegenerating ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+                  {"Tạo API key mới"}
+                </Button>
+                {editKey ? <Button type="button" variant="outline" className="h-11 shrink-0 rounded-xl" onClick={() => void handleCopy(editKey)}><Copy className="size-4" />{"Sao chép"}</Button> : null}
+              </div>
               <p className="text-xs leading-5 text-muted-foreground">
-                {"After saving, the old key will become invalid immediately and the new key will take effect. The system still only saves the hash and does not echo the current key."}
+                {editKey ? "Khóa được lưu mã hóa và chỉ hiển thị cho quản trị viên." : "Các khóa đã tạo trước bản cập nhật chỉ có hash nên không thể khôi phục; hãy bấm Tạo API key mới."}
               </p>
             </div>
           </div>
@@ -403,7 +424,7 @@ export function UserKeysCard() {
               }}
               disabled={editingItem ? pendingIds.has(editingItem.id) : false}
             >
-              {"Cancel"}
+              {"Hủy"}
             </Button>
             <Button
               type="button"

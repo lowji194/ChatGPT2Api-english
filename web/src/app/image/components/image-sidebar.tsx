@@ -69,7 +69,7 @@ export function ImageSidebar({
           <div className="flex items-center gap-2">
             <Button className="h-10 flex-1 rounded-xl bg-slate-950 text-white hover:bg-slate-800" onClick={onCreateDraft}>
               <MessageSquarePlus className="size-4" />
-              {"New conversation"}
+              {"Cuộc trò chuyện mới"}
             </Button>
             <Button
               variant="outline"
@@ -91,10 +91,10 @@ export function ImageSidebar({
           {isLoadingHistory ? (
             <div className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground">
               <LoaderCircle className="size-4 animate-spin" />
-              {"Reading session records"}
+              {"Đang đọc lịch sử phiên"}
             </div>
           ) : conversations.length === 0 ? (
-            <div className="px-2 py-3 text-sm leading-6 text-muted-foreground">No generations yet. Start with a prompt.</div>
+            <div className="px-2 py-3 text-sm leading-6 text-muted-foreground">Chưa có kết quả. Hãy bắt đầu bằng một nội dung mô tả.</div>
           ) : (
             conversations.map((conversation) => {
               const active = conversation.id === selectedConversationId;
@@ -139,10 +139,10 @@ export function ImageSidebar({
                     {stats.running > 0 || stats.queued > 0 ? (
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
                         {stats.running > 0 ? (
-                          <span className="rounded-full bg-blue-50 px-2 py-1 text-blue-600">{"Processing"} {stats.running}</span>
+                          <span className="rounded-full bg-blue-50 px-2 py-1 text-blue-600">{"Đang xử lý"} {stats.running}</span>
                         ) : null}
                         {stats.queued > 0 ? (
-                          <span className="rounded-full bg-amber-50 px-2 py-1 text-amber-700">{"queue"} {stats.queued}</span>
+                          <span className="rounded-full bg-amber-50 px-2 py-1 text-amber-700">{"Đang chờ"} {stats.queued}</span>
                         ) : null}
                       </div>
                     ) : null}
@@ -152,7 +152,7 @@ export function ImageSidebar({
                       type="button"
                       onClick={(e) => startRename(conversation, e)}
                       className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground/80"
-                      aria-label="Rename session"
+                      aria-label="Đổi tên phiên"
                     >
                       <Pencil className="size-3.5" />
                     </button>
@@ -160,7 +160,7 @@ export function ImageSidebar({
                       type="button"
                       onClick={() => void onDeleteConversation(conversation.id)}
                       className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-rose-500"
-                      aria-label="Delete session"
+                      aria-label="Xóa phiên"
                     >
                       <Trash2 className="size-4" />
                     </button>

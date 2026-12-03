@@ -33,3 +33,13 @@ git_cache/
 loginwithpassword_*/
 logwithemailverifycode_*/
 test_batch_output/
+node_modules/
+web/node_modules/
+web/.next/
+web/out/
+web_dist_en/
+proxy_cache_dir/
+.npm-cache/
+.backup_time
+*.bak-*
+HANDOVER.md

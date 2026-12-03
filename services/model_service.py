@@ -22,6 +22,11 @@ class ModelUnavailableError(RuntimeError):
     pass
 
 
+COMPATIBLE_MODEL_ALIASES: dict[str, tuple[str, ...]] = {
+    "gpt-5-mini": ("gpt-5-6-mini", "gpt-5-5-mini", "gpt-5-3-mini"),
+}
+
+
 class ModelCatalogService:
     """Caches the model catalogs advertised to each active account type."""
 
@@ -177,6 +182,20 @@ class ModelCatalogService:
                 account_types=account_types,
                 allow_anonymous=model in self._anonymous_models,
             )
+
+    def resolve_model(self, model: str) -> str:
+        """Resolve a legacy public model name to the first live compatible model."""
+        requested = str(model or "auto").strip() or "auto"
+        if requested == "auto":
+            return requested
+        route = self.route_for_model(requested)
+        if route.account_types or route.allow_anonymous:
+            return requested
+        for candidate in COMPATIBLE_MODEL_ALIASES.get(requested, ()):
+            candidate_route = self.route_for_model(candidate)
+            if candidate_route.account_types or candidate_route.allow_anonymous:
+                return candidate
+        return requested
 
 
 model_catalog_service = ModelCatalogService(account_service)

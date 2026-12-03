@@ -37,6 +37,24 @@ def request_text(*values: object) -> str:
     return "\n".join(part for value in values if (part := _text(value).strip()))
 
 
+def request_role_text(messages: object, *roles: str) -> str:
+    """Extract readable message text for selected roles without merging roles."""
+    if not isinstance(messages, list):
+        return ""
+    allowed = {role.strip().lower() for role in roles if role.strip()}
+    parts: list[str] = []
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        role = str(message.get("role") or "").strip().lower()
+        if role not in allowed:
+            continue
+        content = _text(message.get("content")).strip()
+        if content:
+            parts.append(content)
+    return "\n\n".join(parts)
+
+
 def request_shape(*values: object) -> dict[str, int]:
     """Return a safe structural summary without logging prompts or image bytes."""
     stats = {

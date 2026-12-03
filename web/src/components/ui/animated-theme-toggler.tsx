@@ -250,7 +250,7 @@ export const AnimatedThemeToggler = ({
       {...props}
     >
       {isDark ? <Sun /> : <Moon />}
-      <span className="sr-only">Toggle theme</span>
+      <span className="sr-only">Đổi giao diện sáng/tối</span>
     </button>
   )
 }

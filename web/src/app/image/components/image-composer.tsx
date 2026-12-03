@@ -59,9 +59,9 @@ function getDraggedImageFiles(dataTransfer: DataTransfer) {
 
 const qualityOptions = [
   { value: "auto", label: "Auto" },
-  { value: "low", label: "Low" },
-  { value: "medium", label: "middle" },
-  { value: "high", label: "high" },
+  { value: "low", label: "Thấp" },
+  { value: "medium", label: "Trung bình" },
+  { value: "Cao", label: "Cao" },
 ];
 const aspectOptions = [
   { ratio: "1:1", tier: "1k", width: "1024", height: "1024", label: "1:1", icon: Square },
@@ -125,7 +125,7 @@ export function ImageComposer({
   );
   const qualityLabel = qualityOptions.find((option) => option.value === imageQuality)?.label || "Auto";
   const ratioLabel = imageRatio === "auto" ? "auto" : `${imageRatio}(${imageTier})`;
-  const imageSizeLabel = `${qualityLabel} · ${ratioLabel} · ${imageCount || 1} Zhang`;
+  const imageSizeLabel = `${qualityLabel} · ${ratioLabel} · ${imageCount || 1} ảnh`;
   const selectedModelLabel = modelOptions.find((option) => option.value === imageModel)?.label || imageModel;
   const isCodexModel = imageModel.toLowerCase().includes("codex");
 
@@ -284,8 +284,8 @@ export function ImageComposer({
               onPaste={handleTextareaPaste}
               placeholder={
                 referenceImages.length > 0
-                  ? "Describe how you would like to modify the reference image"
-                  : "Describe the image you want to create"
+                  ? "Mô tả cách bạn muốn chỉnh sửa ảnh tham chiếu"
+                  : "Mô tả hình ảnh bạn muốn tạo"
               }
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
@@ -299,7 +299,7 @@ export function ImageComposer({
               <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[24px] border-2 border-dashed border-border bg-card/85 text-sm font-medium text-foreground backdrop-blur-[1px] sm:rounded-[32px]">
                 <div className="flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2 text-white shadow-lg">
                   <ImagePlus className="size-4" />
-                  <span>{"Release to upload reference image"}</span>
+                  <span>{"Thả để tải ảnh tham chiếu"}</span>
                 </div>
               </div>
             ) : null}
@@ -312,20 +312,34 @@ export function ImageComposer({
                     variant="outline"
                     className="h-9 shrink-0 rounded-full border-border bg-card px-3 text-xs font-medium text-foreground/80 shadow-none sm:h-10 sm:px-4 sm:text-sm"
                     onClick={onPickReferenceImage}
-                    aria-label={referenceImages.length > 0 ? "Add reference image" : "upload"}
+                    aria-label={referenceImages.length > 0 ? "Thêm ảnh tham chiếu" : "Tải ảnh"}
                   >
                     <ImagePlus className="size-3.5 sm:size-4" />
-                    <span className="hidden sm:inline">{referenceImages.length > 0 ? "Add reference image" : "upload"}</span>
+                    <span className="hidden sm:inline">{referenceImages.length > 0 ? "Thêm ảnh tham chiếu" : "Tải ảnh"}</span>
                   </Button>
                   <div className="shrink-0 rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-foreground/80 sm:px-3 sm:py-2 sm:text-xs">
-                    <span className="hidden sm:inline">Credits </span>{availableQuota}
+                    <span className="hidden sm:inline">Hạn mức </span>{availableQuota}
                   </div>
                   {activeTaskCount > 0 && (
                     <div className="flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-700 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs">
                       <LoaderCircle className="size-3 animate-spin" />
-                      {activeTaskCount}<span className="hidden sm:inline"> {"tasks in progress"}</span>
+                      {activeTaskCount}<span className="hidden sm:inline"> {"tác vụ đang xử lý"}</span>
                     </div>
                   )}
+                  <div data-quick-image-model className="shrink-0">
+                    <Select value={imageModel} onValueChange={(value) => onImageModelChange(value as ImageModel)}>
+                      <SelectTrigger aria-label="Chọn model tạo ảnh" className="h-9 w-fit min-w-[125px] rounded-full border-0 bg-muted px-3.5 text-xs font-semibold text-foreground shadow-none sm:h-10 sm:text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {imageModels.map((model) => (
+                          <SelectItem key={model} value={model}>
+                            {model}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <div className="relative flex h-9 min-w-0 shrink items-center rounded-full bg-transparent text-[11px] sm:h-auto sm:shrink-0 sm:text-[13px]">
                     <button
                       ref={sizeMenuBtnRef}
@@ -354,7 +368,7 @@ export function ImageComposer({
                           width: "min(460px, calc(100vw - 2rem))",
                         }}
                       >
-                        <h3 className="mb-3 text-base font-semibold text-foreground">{"Image settings"}</h3>
+                        <h3 className="mb-3 text-base font-semibold text-foreground">{"Thiết lập hình ảnh"}</h3>
                         <div className="mb-3">
                           <div className="mb-2 text-sm font-medium text-foreground">{"Model"}</div>
                           <Select
@@ -394,7 +408,7 @@ export function ImageComposer({
                           </Select>
                         </div>
                         <div className="mb-3">
-                          <div className="mb-2 text-sm font-medium text-foreground">{"quality"}</div>
+                          <div className="mb-2 text-sm font-medium text-foreground">{"Chất lượng"}</div>
                           <div className="grid grid-cols-4 gap-2">
                             {qualityOptions.map((option) => {
                               const active = option.value === imageQuality;
@@ -416,7 +430,7 @@ export function ImageComposer({
                         </div>
                         <div className="mb-3">
                           <div className="mb-2 flex items-center gap-1.5 text-sm font-medium text-foreground">
-                            {"size"} <Info className="size-3.5 text-muted-foreground" />
+                            {"Kích thước"} <Info className="size-3.5 text-muted-foreground" />
                           </div>
                           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                             <div className="flex items-center rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground/80">
@@ -446,7 +460,7 @@ export function ImageComposer({
                         </div>
                         <div className="mb-3">
                           <div className="mb-2 flex items-center gap-1.5 text-sm font-medium text-foreground">
-                            {"aspect ratio"} <Info className="size-3.5 text-muted-foreground" />
+                            {"Tỷ lệ khung hình"} <Info className="size-3.5 text-muted-foreground" />
                           </div>
                           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                             {aspectOptions.map((option) => {
@@ -487,7 +501,7 @@ export function ImageComposer({
                           </div>
                         </div>
                         <div className="border-t border-border pt-3">
-                          <div className="mb-2 text-sm font-medium text-foreground">{"Generate quantity"}</div>
+                          <div className="mb-2 text-sm font-medium text-foreground">{"Số lượng tạo"}</div>
                           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                             {countOptions.map((option) => {
                               const active = imageCount === option;
@@ -528,7 +542,7 @@ export function ImageComposer({
                   onClick={() => void onSubmit()}
                   disabled={!prompt.trim()}
                   className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-muted sm:size-11"
-                  aria-label={referenceImages.length > 0 ? "Edit picture" : "Generate pictures"}
+                  aria-label={referenceImages.length > 0 ? "Chỉnh sửa ảnh" : "Tạo hình ảnh"}
                 >
                   <ArrowUp className="size-3.5 sm:size-4" />
                 </button>

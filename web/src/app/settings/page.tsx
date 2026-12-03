@@ -6,37 +6,21 @@ import { LoaderCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthGuard } from "@/lib/use-auth-guard";
 
-import { BackupSettingsCard } from "./components/backup-settings-card";
-import { ApiDocsCard } from "./components/api-docs-card";
 import { ConfigCard } from "./components/config-card";
-import { CPAPoolDialog } from "./components/cpa-pool-dialog";
-import { CPAPoolsCard } from "./components/cpa-pools-card";
-import { ImportBrowserDialog } from "./components/import-browser-dialog";
 import { ProxyRuntimeCard } from "./components/proxy-runtime-card";
 import { SettingsHeader } from "./components/settings-header";
-import { Sub2APIConnections } from "./components/sub2api-connections";
-import { ThirdPartyAppsCard } from "./components/third-party-apps-card";
 import { UserKeysCard } from "./components/user-keys-card";
 import { useSettingsStore } from "./store";
 
 const settingsTabs = [
-  { value: "basic", title: "General" },
-  { value: "backup", title: "Backups" },
-  { value: "keys", title: "Access keys" },
-  { value: "api-docs", title: "API reference" },
-  { value: "canvas", title: "Integrations" },
+  { value: "basic", title: "Thiết lập chung" },
+  { value: "keys", title: "Khóa truy cập" },
   { value: "proxy", title: "FlareSolverr" },
-  { value: "cpa", title: "CPA" },
-  { value: "sub2api", title: "Sub2API" },
 ];
 
 function SettingsDataController() {
   const didLoadRef = useRef(false);
   const initialize = useSettingsStore((state) => state.initialize);
-  const loadPools = useSettingsStore((state) => state.loadPools);
-  const loadBackups = useSettingsStore((state) => state.loadBackups);
-  const pools = useSettingsStore((state) => state.pools);
-  const backupState = useSettingsStore((state) => state.backupState);
 
   useEffect(() => {
     if (didLoadRef.current) {
@@ -45,31 +29,6 @@ function SettingsDataController() {
     didLoadRef.current = true;
     void initialize();
   }, [initialize]);
-
-  useEffect(() => {
-    const hasRunningJobs = pools.some((pool) => {
-      const status = pool.import_job?.status;
-      return status === "pending" || status === "running";
-    });
-    if (!hasRunningJobs) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      void loadPools(true);
-    }, 1500);
-    return () => window.clearInterval(timer);
-  }, [loadPools, pools]);
-
-  useEffect(() => {
-    if (!backupState?.running) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      void loadBackups(true);
-    }, 3000);
-    return () => window.clearInterval(timer);
-  }, [backupState?.running, loadBackups]);
 
   return null;
 }
@@ -95,27 +54,10 @@ function SettingsPageContent() {
         <TabsContent value="proxy">
           <ProxyRuntimeCard />
         </TabsContent>
-        <TabsContent value="backup">
-          <BackupSettingsCard />
-        </TabsContent>
         <TabsContent value="keys">
           <UserKeysCard />
         </TabsContent>
-        <TabsContent value="canvas">
-          <ThirdPartyAppsCard />
-        </TabsContent>
-        <TabsContent value="api-docs">
-          <ApiDocsCard />
-        </TabsContent>
-        <TabsContent value="cpa">
-          <CPAPoolsCard />
-        </TabsContent>
-        <TabsContent value="sub2api">
-          <Sub2APIConnections />
-        </TabsContent>
       </Tabs>
-      <CPAPoolDialog />
-      <ImportBrowserDialog />
     </>
   );
 }

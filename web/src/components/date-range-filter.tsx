@@ -23,7 +23,7 @@ export function DateRangeFilter({ startDate, endDate, onChange }: DateRangeFilte
       }
     : undefined;
 
-  const label = startDate ? `${startDate} to ${endDate || startDate}` : "Select date range";
+  const label = startDate ? `${startDate} to ${endDate || startDate}` : "Chọn khoảng ngày";
 
   return (
     <Field className="w-[240px]">
